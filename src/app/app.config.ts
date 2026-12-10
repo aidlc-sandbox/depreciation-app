@@ -23,6 +23,7 @@ export const appConfig: ApplicationConfig = {
             route: '/category-parameters',
           },
           { label: $localize`:@@app.navigation.accountMapping:Account mapping`, route: '/account-mapping' },
+          { label: $localize`:@@app.navigation.auditTrail:Audit trail`, route: '/audit-trail' },
         ],
       },
     },

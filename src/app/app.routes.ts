@@ -16,4 +16,8 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/account-mapping/account-mapping.routes').then((m) => m.ACCOUNT_MAPPING_ROUTES),
   },
+  {
+    path: 'audit-trail',
+    loadChildren: () => import('./features/audit-trail/audit-trail.routes').then((m) => m.AUDIT_TRAIL_ROUTES),
+  },
 ];
