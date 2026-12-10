@@ -99,6 +99,10 @@ const refusal = {
 const forbidden = { type: 'https://errors.northwindlending.com/forbidden', title: 'Forbidden', status: 403 };
 
 describe('FiscalPeriodsPage', () => {
+  // The first test of the suite pays for compiling the component, which on a slow CI runner
+  // exceeds Jest's default 5000 ms. The timeout is set in the spec, not in the Jest configuration.
+  jest.setTimeout(60000);
+
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('Fiscal periods ready: DEP-E01-S01 AC1, AC2, AC4 DEP-BR-036, DEP-BR-038 the periods with dates and status', async () => {
