@@ -248,7 +248,7 @@ operations:
       $ref: "#/channels/periodEvents"
     messages:
       - $ref: "#/channels/periodEvents/messages/FiscalPeriodStatusChanged"
-    summary: Record period status (DEP-18.2) in the read model of the fiscal calendar; a closed period stops its run before posting (DEP-BR-038, DEP-BR-039, DEP-BR-055).
+    summary: Record period status (DEP-18.2) by applying `newStatus` to the period in the read model of the fiscal calendar, whose dates the notice does not carry (DEP-AD-004); a closed period stops its run before posting (DEP-BR-038, DEP-BR-039, DEP-BR-055).
   onPostingBatchAccepted:
     action: receive
     channel:
@@ -1015,22 +1015,37 @@ components:
             properties:
               payload:
                 type: object
-                required: [legalEntityId, fiscalYear, period, status]
+                description: >-
+                  Period status notice of the Fiscal Calendar (`fiscal-calendar` CAP-4, payload
+                  schema version 1), with the field names of its published integration
+                  specification (INT-016). It carries the status of one period only, never its
+                  dates: the dates of a period come from the read model loaded with
+                  `fiscal-calendar` CAP-1 (DEP-AD-004). Unknown fields are ignored (INT-015).
+                # Assumption Q1. Depreciation requires only the fields it acts on: the period is identified by legalEntityId, fiscalYear and periodNumber, and newStatus is applied to the read model; oldStatus and changedAt are read when present and required of no notice, so that a notice is never dead-lettered for a field the published specification may leave optional.
+                required: [legalEntityId, fiscalYear, periodNumber, newStatus]
                 properties:
                   legalEntityId:
                     $ref: "#/components/schemas/LegalEntityId"
                   fiscalYear:
                     type: integer
-                  period:
+                    description: The calendar year in which the fiscal year starts.
+                  periodNumber:
                     type: integer
                     minimum: 1
                     maximum: 13
-                  previousStatus:
+                    description: Number of the period in its fiscal year; 13 is the year-end adjustment period (DEP-BR-040).
+                  oldStatus:
                     type: string
                     enum: [OPEN, CLOSING, CLOSED]
-                  status:
+                    description: Status of the period before the change.
+                  newStatus:
                     type: string
                     enum: [OPEN, CLOSING, CLOSED]
+                    description: Status of the period after the change (DEP-BR-038).
+                  changedAt:
+                    type: string
+                    format: date-time
+                    description: When the status changed in the Fiscal Calendar.
     PostingBatchAccepted:
       name: PostingBatchAccepted
       title: A posting batch is booked
