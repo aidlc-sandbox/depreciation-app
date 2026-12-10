@@ -1,0 +1,89 @@
+<ds-page-layout [pageTitle]="title()" [breadcrumbs]="breadcrumbs()" backLink="/account-mapping">
+  <div slot="actions">
+    @if (canDecide()) {
+      <ds-button (clicked)="openRejection()" i18n="@@accountMappingVersion.reject">Reject version</ds-button>
+      <ds-button variant="primary" (clicked)="openApproval()" i18n="@@accountMappingVersion.approve">
+        Approve version
+      </ds-button>
+    } @else if (waiting() || (isSupervisor() && failure() !== null)) {
+      <ds-button disabled [attr.title]="waitingReason" i18n="@@accountMappingVersion.reject">Reject version</ds-button>
+      <ds-button variant="primary" disabled [attr.title]="waitingReason" i18n="@@accountMappingVersion.approve">
+        Approve version
+      </ds-button>
+    }
+  </div>
+
+  <div slot="message">
+    @if (status(); as message) {
+      <p role="status">{{ message }}</p>
+    }
+    @if (proposedOwn()) {
+      <p role="status" i18n="@@accountMappingVersion.own">
+        You proposed this version, so another supervisor must approve or reject it.
+      </p>
+    }
+    @if (alert(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+    @if (notFound()) {
+      <p role="alert" i18n="@@accountMappingVersion.notFound">
+        This version does not exist, or belongs to a legal entity you are not authorised for.
+      </p>
+    }
+  </div>
+
+  <div slot="content">
+    @if (loading()) {
+      <section>
+        <h2 i18n="@@accountMappingVersion.summary">Summary</h2>
+        <p role="status" i18n="@@accountMappingVersion.loading">Loading the version.</p>
+      </section>
+    }
+    @if (failure() !== null) {
+      <section>
+        <h2 i18n="@@accountMappingVersion.section">Version</h2>
+        <ds-table [caption]="caption" [columns]="noColumns" [error]="failure()" (retry)="retry()" />
+      </section>
+    }
+    @if (version(); as v) {
+      <section>
+        <h2 i18n="@@accountMappingVersion.summary">Summary</h2>
+        <dl>
+          <dt i18n="@@accountMappingVersion.state">State</dt>
+          <dd>
+            @if (state(); as badge) {
+              <ds-status-badge [kind]="badge.kind" [label]="badge.label" />
+            }
+          </dd>
+          @for (entry of summary(); track entry[0]) {
+            <dt>{{ entry[0] }}</dt>
+            <dd>{{ entry[1] }}</dd>
+          }
+        </dl>
+      </section>
+      <section>
+        <h2 i18n="@@accountMappingVersion.proposalAndDecision">Proposal and decision</h2>
+        <dl>
+          @for (entry of proposal(); track entry[0]) {
+            <dt>{{ entry[0] }}</dt>
+            <dd>{{ entry[1] }}</dd>
+          }
+        </dl>
+      </section>
+    }
+  </div>
+</ds-page-layout>
+
+<ng-template #rejectFields>
+  <form [formGroup]="rejectForm">
+    <ds-form-field
+      label="Reason for the rejection"
+      i18n-label="@@accountMappingVersion.reject.reason"
+      type="textarea"
+      required
+      hint="At most 500 characters."
+      i18n-hint="@@accountMappingVersion.reject.reasonHint"
+      [control]="rejectForm.controls.reason"
+    />
+  </form>
+</ng-template>
