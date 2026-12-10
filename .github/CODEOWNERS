@@ -1,0 +1,8 @@
+# Derived from the Approval matrix of product.yaml and the environment's Role-to-team mapping.
+# Never edited by hand: the last matching line wins.
+
+# Everything else
+* @aidlc-sandbox/tech-lead
+
+# Workflows
+/.github/ @fabio-vitali

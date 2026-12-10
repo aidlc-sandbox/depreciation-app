@@ -1,0 +1,19 @@
+:host {
+  display: block;
+  margin-block-end: var(--ds-space-4);
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.ds-readonly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+}
+
+.ds-readonly-label {
+  color: var(--ds-color-text-secondary);
+  font-weight: var(--ds-font-weight-medium);
+}

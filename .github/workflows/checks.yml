@@ -1,0 +1,21 @@
+# The required checks of a Target repository, written by provisioning from the product's target
+# overlay: the CI overlay. A stub with no logic: the checks themselves run in the home
+# repository's reusable workflow at main, so a fixed check reaches every Target at its next pull
+# request. It names only the Target's kind, which never changes.
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  checks:
+    uses: aidlc-sandbox/aidlc/.github/workflows/target-checks.yml@main
+    secrets: inherit
+    with:
+      kind: app
+    permissions:
+      contents: read

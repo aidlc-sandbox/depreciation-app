@@ -1,0 +1,35 @@
+<ng-template #inner>
+  @if (loading()) {
+    <span class="ds-button-progress" aria-hidden="true">◌</span>
+    <span class="ds-visually-hidden" i18n="@@ds.button.loading">in progress</span>
+  } @else if (icon()) {
+    <mat-icon aria-hidden="true">{{ icon() }}</mat-icon>
+  }
+  <span #label class="ds-button-label"><ng-content /></span>
+</ng-template>
+@if (variant() === 'secondary') {
+  <button
+    mat-stroked-button
+    [type]="type()"
+    [disabled]="blocked()"
+    [disabledInteractive]="true"
+    [attr.aria-label]="ariaLabel()"
+    [attr.aria-busy]="loading() || null"
+    (click)="activate()"
+  >
+    <ng-container [ngTemplateOutlet]="inner" />
+  </button>
+} @else {
+  <button
+    mat-flat-button
+    [class.ds-button-danger]="variant() === 'danger'"
+    [type]="type()"
+    [disabled]="blocked()"
+    [disabledInteractive]="true"
+    [attr.aria-label]="ariaLabel()"
+    [attr.aria-busy]="loading() || null"
+    (click)="activate()"
+  >
+    <ng-container [ngTemplateOutlet]="inner" />
+  </button>
+}

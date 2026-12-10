@@ -1,0 +1,97 @@
+ds-page-layout {
+  display: block;
+  min-height: 100vh;
+}
+
+ds-page-layout .ds-skip-link {
+  position: absolute;
+  inset-inline-start: var(--ds-space-2);
+  transform: translateY(-200%);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-action-primary);
+  padding: var(--ds-space-2);
+}
+
+ds-page-layout .ds-skip-link:focus {
+  transform: none;
+}
+
+ds-page-layout .ds-header {
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text-primary);
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-font-weight-medium);
+  border-block-end: 1px solid var(--ds-color-border);
+  padding-inline: var(--ds-space-7);
+}
+
+ds-page-layout .ds-navigation ul,
+ds-page-layout .ds-breadcrumbs ol {
+  display: flex;
+  gap: var(--ds-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ds-page-layout .ds-navigation {
+  padding: var(--ds-space-2) var(--ds-space-7);
+  background: var(--ds-color-surface);
+  border-block-end: 1px solid var(--ds-color-border);
+}
+
+ds-page-layout a {
+  color: var(--ds-color-action-primary);
+}
+
+ds-page-layout main {
+  display: block;
+  padding: var(--ds-space-5) var(--ds-space-7) var(--ds-space-7);
+}
+
+ds-page-layout .ds-breadcrumbs,
+ds-page-layout .ds-back-link {
+  font-size: var(--ds-font-size-sm);
+}
+
+ds-page-layout .ds-page-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ds-space-4);
+  margin-block-end: var(--ds-space-4);
+}
+
+ds-page-layout h1 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--ds-font-size-2xl);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-tight);
+}
+
+ds-page-layout .ds-page-actions {
+  display: flex;
+  gap: var(--ds-space-2);
+}
+
+ds-page-layout .ds-page-message [role='status'] {
+  color: var(--ds-color-feedback-success);
+}
+
+ds-page-layout .ds-page-message [role='alert'] {
+  color: var(--ds-color-feedback-error);
+}
+
+ds-page-layout .ds-page-content section {
+  background: var(--ds-color-surface);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-elevation-1);
+  padding: var(--ds-space-5);
+  margin-block-start: var(--ds-space-6);
+}
+
+ds-page-layout .ds-page-content h2 {
+  margin: 0 0 var(--ds-space-4);
+  font-size: var(--ds-font-size-lg);
+  line-height: var(--ds-line-height-tight);
+}

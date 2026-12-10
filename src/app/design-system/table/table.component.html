@@ -1,0 +1,75 @@
+@if (error()) {
+  <div class="ds-table-error" role="alert">
+    <p class="ds-table-error-title">{{ error() }}</p>
+    <p i18n="@@ds.table.error">{{ caption() }} could not be loaded.</p>
+    <ds-button (clicked)="retry.emit()" i18n="@@ds.table.retry">Retry</ds-button>
+  </div>
+} @else {
+  <div class="ds-table-scroll" [attr.aria-busy]="loading() || null">
+    <table
+      mat-table
+      [dataSource]="view()"
+      matSort
+      [matSortActive]="sort()?.key ?? ''"
+      [matSortDirection]="sort()?.direction ?? ''"
+      (matSortChange)="onSort($event)"
+    >
+      <caption>
+        {{
+          caption()
+        }}
+      </caption>
+      @for (column of columns(); track column.key) {
+        <ng-container [matColumnDef]="column.key">
+          <th
+            mat-header-cell
+            *matHeaderCellDef
+            mat-sort-header
+            [disabled]="!column.sortable"
+            [class.ds-numeric]="numeric().has(column.key)"
+          >
+            {{ column.header }}
+          </th>
+          <td mat-cell *matCellDef="let row" [class.ds-numeric]="numeric().has(column.key)">
+            @switch (column.type) {
+              @case ('status') {
+                @if (row.cells[column.key].status; as status) {
+                  <ds-status-badge size="small" [kind]="status.kind" [label]="status.label" />
+                }
+              }
+              @case ('link') {
+                <button type="button" class="ds-table-link" (click)="rowActivated.emit(row.source)">
+                  {{ row.cells[column.key].text }}
+                </button>
+              }
+              @default {
+                {{ row.cells[column.key].text }}
+              }
+            }
+          </td>
+          <td mat-footer-cell *matFooterCellDef [class.ds-numeric]="numeric().has(column.key)">
+            {{ totalCells()[column.key]?.text }}
+          </td>
+        </ng-container>
+      }
+      <tr mat-header-row *matHeaderRowDef="keys()"></tr>
+      <tr mat-row *matRowDef="let row; columns: keys()"></tr>
+      @if (totals()) {
+        <tr mat-footer-row *matFooterRowDef="keys()" class="ds-table-totals"></tr>
+      }
+    </table>
+    @if (loading()) {
+      <p class="ds-table-state" role="status" i18n="@@ds.table.loading">Loading</p>
+    } @else if (rows().length === 0) {
+      <p class="ds-table-state">{{ emptyMessage() }}</p>
+    }
+  </div>
+  @if (paged()) {
+    <mat-paginator
+      [length]="totalItems()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[25, 50, 100]"
+      (page)="onPage($event)"
+    />
+  }
+}

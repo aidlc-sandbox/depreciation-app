@@ -1,0 +1,7 @@
+:host {
+  display: inline-block;
+}
+
+.ds-badge-icon {
+  margin-inline-end: var(--ds-space-1);
+}

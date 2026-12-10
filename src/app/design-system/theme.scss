@@ -1,0 +1,92 @@
+// The Angular Material theme, set by the design system only (FDS-002): Material's system
+// variables point at the design tokens, so every wrapped component draws with them.
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        theme-type: light,
+        primary: mat.$azure-palette,
+      ),
+      typography: (
+        plain-family: var(--ds-font-family-base),
+        brand-family: var(--ds-font-family-base),
+      ),
+      density: 0,
+    )
+  );
+
+  & {
+    --mat-sys-primary: var(--ds-color-action-primary);
+    --mat-sys-on-primary: var(--ds-color-on-action-primary);
+    --mat-sys-error: var(--ds-color-feedback-error);
+    --mat-sys-surface: var(--ds-color-surface);
+    --mat-sys-on-surface: var(--ds-color-text-primary);
+    --mat-sys-on-surface-variant: var(--ds-color-text-secondary);
+    --mat-sys-outline: var(--ds-color-border-strong);
+    --mat-sys-outline-variant: var(--ds-color-border);
+    --mat-sys-surface-container: var(--ds-color-surface);
+    --mat-sys-surface-container-high: var(--ds-color-surface);
+    --mat-sys-surface-container-highest: var(--ds-color-surface-subtle);
+  }
+}
+
+// Variants and shapes of the wrapped components.
+html {
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--ds-radius-md),
+      outlined-container-shape: var(--ds-radius-md),
+      outlined-label-text-color: var(--ds-color-action-primary),
+      outlined-outline-color: var(--ds-color-border-strong),
+    )
+  );
+}
+
+.ds-button-danger {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--ds-color-action-danger),
+      filled-label-text-color: var(--ds-color-on-action-primary),
+    )
+  );
+}
+
+@each $kind in neutral, in-progress, success, warning, error {
+  .ds-badge-#{$kind} {
+    @include mat.chips-overrides(
+      (
+        outline-color: transparent,
+        elevated-container-color: var(--ds-color-status-#{$kind}-bg),
+        label-text-color: var(--ds-color-status-#{$kind}-text),
+        container-shape-radius: var(--ds-radius-sm),
+        label-text-size: var(--ds-font-size-xs),
+        label-text-weight: var(--ds-font-weight-medium),
+      )
+    );
+  }
+}
+
+.ds-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ds-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

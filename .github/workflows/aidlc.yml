@@ -1,0 +1,41 @@
+# The caller stub of a Target repository, written by provisioning from the product's target
+# overlay (ADR-0008). It holds no logic: every event that can concern the Run goes to the home
+# repository's reusable workflow at main, together with the Delivery repository whose Run this
+# Target belongs to. Stubs are never migrated, so these events are the whole contract between a
+# Target repository and the product:
+#
+# - a push to main and a dispatch with no inputs wake an evaluation of the Run;
+# - pull request events, reviews and comments start Revisions and reach the `review` workflow
+#   through a repository dispatch;
+# - a merged code pull request reaches the Jira mirror of the Delivery repository.
+name: aidlc
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    types: [opened, ready_for_review, synchronize, closed]
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  aidlc:
+    uses: aidlc-sandbox/aidlc/.github/workflows/aidlc.yml@main
+    # Without it the callee resolves this repository's `agent` environment with empty secrets.
+    secrets: inherit
+    with:
+      delivery: aidlc-sandbox/depreciation
+    # A caller caps its callee's token. The callee writes with the agent App's token; only the
+    # gh-aw adapter's generated jobs ask for write, since a called workflow may not ask for more
+    # than its caller grants, even in a job it skips (ADR-0013).
+    permissions:
+      actions: read
+      checks: read
+      contents: write
+      issues: write
+      pull-requests: write

@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  background: var(--ds-color-surface);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-elevation-1);
+}
+
+.ds-table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+caption {
+  caption-side: top;
+  text-align: start;
+  padding: var(--ds-space-3);
+  color: var(--ds-color-text-secondary);
+  font-size: var(--ds-font-size-sm);
+}
+
+th {
+  background: var(--ds-color-surface-subtle);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.ds-numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-table-totals td {
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.ds-table-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ds-color-action-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ds-table-state,
+.ds-table-error {
+  margin: 0;
+  padding: var(--ds-space-5);
+  color: var(--ds-color-text-secondary);
+}
+
+.ds-table-error-title {
+  margin: 0 0 var(--ds-space-2);
+  color: var(--ds-color-feedback-error);
+  font-weight: var(--ds-font-weight-bold);
+}

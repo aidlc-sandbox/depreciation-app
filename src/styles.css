@@ -1,0 +1,9 @@
+/* Global styles of the application: tokens only (FDS-003). */
+body {
+  margin: 0;
+  background: var(--ds-color-background);
+  color: var(--ds-color-text-primary);
+  font-family: var(--ds-font-family-base);
+  font-size: var(--ds-font-size-md);
+  line-height: var(--ds-line-height-base);
+}

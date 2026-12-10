@@ -1,0 +1,3646 @@
+# docs/contracts/depreciation-service/openapi.yaml: the operations of depreciation-service.
+openapi: 3.1.0
+info:
+  title: Depreciation Service API
+  version: 1.0.0
+  description: >-
+    depreciation-service owns the depreciation profiles, category parameters, category account
+    mappings, changes in estimate, depreciation runs and projection results of the Depreciation
+    bounded context (DEP-AD-001). Conventions of paths, amounts, periods, pages and errors:
+    DEP-AD-010. Roles and legal entity access: DEP-AD-007. Every operation requires a bearer
+    token; each declares the roles allowed in `x-roles-allowed`, mapped from DEP-3.3, and
+    checks the legal entity of every record against the token's `legalEntities` claim
+    (DEP-BR-001, DEP-BR-002). Exportable inquiries also answer `text/csv` and
+    `application/pdf`, chosen with the `Accept` header (DEP-BR-110, DEP-AD-009).
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+tags:
+  - name: Profiles
+  - name: Fiscal periods
+  - name: Category parameters
+  - name: Account mapping
+  - name: Changes in estimate
+  - name: Runs
+  - name: Inquiries
+  - name: Projections
+  - name: Audit trail
+  - name: Cut-over
+paths:
+  # ---------------------------------------------------------------- Profiles
+  /v1/profiles:
+    get:
+      operationId: listProfiles
+      tags: [Profiles]
+      summary: List the profiles of a legal entity
+      description: >-
+        Profile list of DEP-3.2, filtered by category, cost centre, state, method and in-service
+        period, searchable by asset identifier; `PENDING` or `HELD` profiles can be listed on
+        their own with `state`. Serves DEP-UF-01, DEP-BR-002, DEP-BR-110. Exportable, one row per
+        asset.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - name: categoryCode
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/CategoryCode"
+        - name: costCentre
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          description: One or more profile states (DEP-BR-014).
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/ProfileState"
+        - name: method
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Method"
+        - name: inServicePeriod
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/FiscalPeriod"
+        - name: assetId
+          in: query
+          required: false
+          description: Whole or leading part of an asset identifier.
+          schema:
+            type: string
+            pattern: "^FA-?[0-9]{0,8}$"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of profiles, or the whole selection as a data file or printable document.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfilePage"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/CsvExport"
+            application/pdf:
+              schema:
+                $ref: "#/components/schemas/PdfExport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/profiles/{assetId}:
+    get:
+      operationId: getProfile
+      tags: [Profiles]
+      summary: View one profile, now or as at the end of a past period
+      description: >-
+        Profile detail of DEP-3.2: asset data received from the Asset Register, depreciation
+        data of DEP-18.1.1, current values, state and, if suspended or held, since when and why.
+        With `asAtPeriod`, the values as they were after the run of that period (DEP-BR-105).
+        Serves DEP-UF-01, DEP-BR-012, DEP-BR-013, DEP-BR-014.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/AssetIdPath"
+        - name: asAtPeriod
+          in: query
+          required: false
+          description: A past fiscal period; the profile as after the run of that period (DEP-BR-105).
+          schema:
+            $ref: "#/components/schemas/FiscalPeriod"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/profiles/{assetId}/schedule:
+    get:
+      operationId: getProfileSchedule
+      tags: [Profiles]
+      summary: View the schedule of a profile
+      description: >-
+        Schedule view of DEP-3.2: posted periods and projected future periods up to the planned
+        end period, with year subtotals, calculated by DEP-5 and DEP-6 (DEP-BR-015, DEP-BR-016,
+        DEP-BR-017, DEP-BR-018, DEP-BR-019, DEP-BR-020, DEP-BR-021, DEP-BR-022, DEP-BR-023,
+        DEP-BR-024, DEP-BR-025, DEP-BR-026, DEP-BR-027, DEP-BR-028, DEP-BR-029, DEP-BR-030,
+        DEP-BR-097). Reproduces DEP-EX-01, DEP-EX-02, DEP-EX-03, DEP-EX-04, DEP-EX-05,
+        DEP-EX-06 and DEP-EX-14. Serves DEP-UF-01, DEP-BR-105. Exportable, one row per period.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/AssetIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The schedule, year by year.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/CsvExport"
+            application/pdf:
+              schema:
+                $ref: "#/components/schemas/PdfExport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/profiles/{assetId}/depreciation-entries:
+    get:
+      operationId: listProfileDepreciationEntries
+      tags: [Profiles]
+      summary: View the period-by-period depreciation history of a profile
+      description: >-
+        The period depreciation entries of DEP-18.1.1, each with the run, version and batch that
+        posted it, current, catch-up or reversal (DEP-BR-047, DEP-BR-053, DEP-BR-105). Serves
+        DEP-UF-01. Exportable, one row per asset and period.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/AssetIdPath"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of depreciation entries, latest period first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DepreciationEntryPage"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/CsvExport"
+            application/pdf:
+              schema:
+                $ref: "#/components/schemas/PdfExport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/profiles/{assetId}/applied-changes:
+    get:
+      operationId: listProfileAppliedChanges
+      tags: [Profiles]
+      summary: View the changes applied to a profile
+      description: >-
+        Amendments, changes in estimate, cost adjustments, transfers, suspensions, resumptions,
+        disposals and state changes applied to the profile, with their effective period and
+        before and after values (DEP-18.1.1, DEP-BR-105). Serves DEP-UF-01.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/AssetIdPath"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of applied changes, latest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppliedChangePage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/profiles/{assetId}/notices:
+    get:
+      operationId: listProfileNotices
+      tags: [Profiles]
+      summary: View the notices received for a profile
+      description: >-
+        The notices of the Asset Register received for the asset, processed, held or recognised
+        as already processed (DEP-3.2 profile detail, DEP-BR-114). Serves DEP-UF-01.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/AssetIdPath"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of notices, latest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticePage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/profiles/{assetId}/amendments:
+    post:
+      operationId: amendProfile
+      tags: [Profiles]
+      summary: Amend a profile before its first depreciation
+      description: >-
+        Changes the method, useful life, declining-balance rate, residual value or removes the
+        low-value treatment until the first run that depreciates the asset is posted (DEP-BR-009,
+        DEP-BR-098), within the limits of DEP-BR-032 and DEP-BR-010; a residual value given here
+        is set individually (DEP-BR-011). Recorded in the audit trail (DEP-BR-118). Serves
+        DEP-UF-02. Problem types for 409: `first-depreciation-posted`, `profile-closed`,
+        `profile-locked-by-run` (DEP-BR-057).
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/AssetIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileAmendment"
+      responses:
+        "200":
+          description: The amended profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/profiles/{assetId}/resolve:
+    post:
+      operationId: resolveProfile
+      tags: [Profiles]
+      summary: Resolve a pending or held profile
+      description: >-
+        Moves a `PENDING` or `HELD` profile to `ACTIVE` (DEP-BR-008, DEP-BR-048, DEP-BR-014);
+        the periods already passed are caught up in the next run (DEP-BR-047). Refused while the
+        category parameters or account mapping are still missing. Serves DEP-UF-03. Problem
+        types for 409: `parameters-missing`, `mapping-missing`, `profile-not-pending-or-held`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/AssetIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileResolution"
+      responses:
+        "200":
+          description: The resolved profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/notice-exceptions:
+    get:
+      operationId: listNoticeExceptions
+      tags: [Profiles]
+      summary: List the notices held or reported as exceptions
+      description: >-
+        Notices of the Asset Register that are held or reported to the accountant: a second
+        capitalisation (DEP-BR-005), a notice for an asset without profile (DEP-BR-114), a date
+        with no fiscal period (DEP-BR-037), a disposal of a pending profile (DEP-BR-096), a
+        change waiting for a released run to be posted (DEP-BR-057). Serves DEP-UF-03.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/NoticeExceptionStatus"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of notice exceptions, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeExceptionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  # ---------------------------------------------------------------- Fiscal periods
+  /v1/fiscal-periods:
+    get:
+      operationId: listFiscalPeriods
+      tags: [Fiscal periods]
+      summary: View the fiscal periods of a legal entity
+      description: >-
+        The fiscal periods of a legal entity and fiscal year, periods 1 to 12 and the optional
+        period 13, with their dates and status as the Fiscal Calendar sets them (DEP-BR-036,
+        DEP-BR-038, DEP-AD-004). Read only.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - name: fiscalYear
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/FiscalYear"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The periods of the fiscal year.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FiscalPeriodStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  # ---------------------------------------------------------------- Category parameters
+  /v1/category-parameter-versions:
+    get:
+      operationId: listCategoryParameterVersions
+      tags: [Category parameters]
+      summary: List the category parameters of a legal entity with their versions
+      description: >-
+        Category parameters screen of DEP-3.2: every version per category, with its validity
+        and state (DEP-BR-031, DEP-BR-033). Serves DEP-UF-04 and DEP-UF-05.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - name: categoryCode
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/CategoryCode"
+        - name: versionState
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/VersionState"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of versions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryParametersVersionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: proposeCategoryParameters
+      tags: [Category parameters]
+      summary: Propose a version of category parameters
+      description: >-
+        Creates a `PROPOSED` version for a legal entity and category, validated by DEP-BR-032
+        (the category must exist in the Asset Register's list) and DEP-BR-033 (valid-from not
+        earlier than the start of the earliest open period). Serves DEP-UF-04. Problem types for
+        409: `valid-from-before-open-period`, `unknown-category`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryParametersProposal"
+      responses:
+        "201":
+          description: The proposed version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryParametersVersion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/category-parameter-versions/{versionId}:
+    get:
+      operationId: getCategoryParameterVersion
+      tags: [Category parameters]
+      summary: View one version of category parameters
+      description: One version with its proposer, decider, times and reasons (DEP-18.1.2). Serves DEP-UF-04 and DEP-UF-05.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/VersionIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryParametersVersion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/category-parameter-versions/{versionId}/approve:
+    post:
+      operationId: approveCategoryParameters
+      tags: [Category parameters]
+      summary: Approve a proposed version of category parameters
+      description: >-
+        Approves a `PROPOSED` version; refused when the approver is its proposer, whatever
+        roles the approver holds (DEP-BR-003, DEP-BR-033). Publishes `CategoryParametersApproved`
+        (DEP-BR-111). Serves DEP-UF-05. Problem types for 409: `four-eyes`, `not-proposed`,
+        `valid-from-taken`.
+      x-roles-allowed: [depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/VersionIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The approved version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryParametersVersion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/category-parameter-versions/{versionId}/reject:
+    post:
+      operationId: rejectCategoryParameters
+      tags: [Category parameters]
+      summary: Reject a proposed version of category parameters
+      description: Rejects a `PROPOSED` version with a reason (DEP-BR-033); the proposer may not reject their own (DEP-BR-003). Serves DEP-UF-05. Problem types for 409 - `four-eyes`, `not-proposed`.
+      x-roles-allowed: [depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/VersionIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Rejection"
+      responses:
+        "200":
+          description: The rejected version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryParametersVersion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  # ---------------------------------------------------------------- Account mapping
+  /v1/account-mapping-versions:
+    get:
+      operationId: listAccountMappingVersions
+      tags: [Account mapping]
+      summary: List the category account mapping of a legal entity with its versions
+      description: Account mapping screen of DEP-3.2 (DEP-BR-058). Serves DEP-UF-04 and DEP-UF-05.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - name: categoryCode
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/CategoryCode"
+        - name: versionState
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/VersionState"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of versions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountMappingVersionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: proposeAccountMapping
+      tags: [Account mapping]
+      summary: Propose a version of the account mapping of a category
+      description: >-
+        Creates a `PROPOSED` version of the three accounts of DEP-BR-058 for a legal entity and
+        depreciated category, from a valid-from period. Each account is confirmed by Ledger
+        Postings as valid and postable for the legal entity on the date of the proposal, and the
+        date of each confirmation is recorded (DEP-BR-059, DEP-AD-005). Serves DEP-UF-04.
+        Problem types for 409: `account-not-postable`, `category-not-depreciated`,
+        `valid-from-before-open-period`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountMappingProposal"
+      responses:
+        "201":
+          description: The proposed version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountMappingVersion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/account-mapping-versions/{versionId}:
+    get:
+      operationId: getAccountMappingVersion
+      tags: [Account mapping]
+      summary: View one version of the account mapping
+      description: One version with its accounts, confirmations, proposer, decider and times (DEP-18.1.3). Serves DEP-UF-04 and DEP-UF-05.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/VersionIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountMappingVersion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/account-mapping-versions/{versionId}/approve:
+    post:
+      operationId: approveAccountMapping
+      tags: [Account mapping]
+      summary: Approve a proposed version of the account mapping
+      description: >-
+        Approves a `PROPOSED` version; refused when the approver is its proposer (DEP-BR-003).
+        Publishes `AccountMappingApproved` (DEP-BR-111). Serves DEP-UF-05. Problem types for
+        409: `four-eyes`, `not-proposed`, `valid-from-taken`.
+      x-roles-allowed: [depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/VersionIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The approved version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountMappingVersion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/account-mapping-versions/{versionId}/reject:
+    post:
+      operationId: rejectAccountMapping
+      tags: [Account mapping]
+      summary: Reject a proposed version of the account mapping
+      description: Rejects a `PROPOSED` version with a reason; the proposer may not reject their own (DEP-BR-003). Serves DEP-UF-05. Problem types for 409 - `four-eyes`, `not-proposed`.
+      x-roles-allowed: [depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/VersionIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Rejection"
+      responses:
+        "200":
+          description: The rejected version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountMappingVersion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  # ---------------------------------------------------------------- Changes in estimate
+  /v1/changes-in-estimate:
+    get:
+      operationId: listChangesInEstimate
+      tags: [Changes in estimate]
+      summary: List the changes in estimate of a legal entity
+      description: Changes in estimate screen of DEP-3.2, with state, before and after values and simulation (DEP-18.1.4). Serves DEP-UF-06 and DEP-UF-07.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - name: state
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ChangeInEstimateState"
+        - name: assetId
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AssetId"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of changes in estimate.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeInEstimatePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: proposeChangeInEstimate
+      tags: [Changes in estimate]
+      summary: Propose a change in estimate for one profile or a selection
+      description: >-
+        Creates a `PROPOSED` change of useful life, residual value, method or declining-balance
+        rate, with a reason and an effective period (DEP-BR-067, DEP-BR-069, DEP-BR-072), for
+        one profile or a selection of profiles of one legal entity (DEP-BR-074, up to 20,000
+        profiles, DEP-BR-115). Each profile is validated by DEP-BR-071 and DEP-BR-032; the
+        refused profiles are listed with their reason. The simulation of DEP-BR-109 is
+        calculated and attached. Serves DEP-UF-06. Problem types for 409:
+        `effective-period-posted`, `effective-period-in-first-year`, `no-profile-selected`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeInEstimateProposal"
+      responses:
+        "201":
+          description: The proposed change, with its per-profile validation summary and attached simulation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeInEstimate"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/changes-in-estimate/{changeId}:
+    get:
+      operationId: getChangeInEstimate
+      tags: [Changes in estimate]
+      summary: View one change in estimate
+      description: The change with its values, selection, state, proposer, decider and attached simulation (DEP-18.1.4, DEP-BR-072). Serves DEP-UF-06 and DEP-UF-07.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/ChangeIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The change in estimate.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeInEstimate"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/changes-in-estimate/{changeId}/profiles:
+    get:
+      operationId: listChangeInEstimateProfiles
+      tags: [Changes in estimate]
+      summary: View the profiles concerned by a change in estimate
+      description: Per-profile result of a change - valid, applied or refused with reason - with before and after values (DEP-BR-074, DEP-18.1.4). Serves DEP-UF-06 and DEP-UF-07.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/ChangeIdPath"
+        - name: result
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ChangeInEstimateProfileResultKind"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of per-profile results.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeInEstimateProfilePage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/changes-in-estimate/{changeId}/approve:
+    post:
+      operationId: approveChangeInEstimate
+      tags: [Changes in estimate]
+      summary: Approve a change in estimate
+      description: >-
+        Approves a `PROPOSED` change; refused when the approver is the proposer (DEP-BR-003,
+        DEP-BR-072) or when the run of the effective period has been posted (DEP-BR-069). The
+        change is applied prospectively from its effective period to every valid profile
+        (DEP-BR-068, DEP-BR-070, DEP-BR-073), each profile is validated again (DEP-BR-071), a
+        fully depreciated profile with a remaining amount becomes `ACTIVE` (DEP-BR-100), and a
+        calculated run of that period or later becomes outdated (DEP-BR-056). Publishes
+        `DepreciationEstimateChanged` per profile. Serves DEP-UF-07. Problem types for 409:
+        `four-eyes`, `not-proposed`, `effective-period-posted`.
+      x-roles-allowed: [depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/ChangeIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The change, `APPLIED`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeInEstimate"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/changes-in-estimate/{changeId}/reject:
+    post:
+      operationId: rejectChangeInEstimate
+      tags: [Changes in estimate]
+      summary: Reject a change in estimate
+      description: Rejects a `PROPOSED` change with a reason; it has no effect and is kept (DEP-BR-072). The proposer may not reject their own (DEP-BR-003). Serves DEP-UF-07. Problem types for 409 - `four-eyes`, `not-proposed`.
+      x-roles-allowed: [depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/ChangeIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Rejection"
+      responses:
+        "200":
+          description: The change, `REJECTED`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeInEstimate"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/changes-in-estimate/{changeId}/withdraw:
+    post:
+      operationId: withdrawChangeInEstimate
+      tags: [Changes in estimate]
+      summary: Withdraw a change in estimate not yet decided
+      description: >-
+        The proposer, and only the proposer, withdraws a `PROPOSED` change (command "Withdraw
+        change in estimate" of DEP-18.2, state `WITHDRAWN` of DEP-18.1.4; assumption Q4 of the
+        epic DEP-E04). Serves DEP-UF-06. Problem types for 409: `not-proposer`, `not-proposed`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/ChangeIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The change, `WITHDRAWN`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeInEstimate"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/change-in-estimate-simulations:
+    post:
+      operationId: simulateChangeInEstimate
+      tags: [Changes in estimate]
+      summary: Simulate a change in estimate
+      description: >-
+        Calculates, without storing anything, the projected depreciation by fiscal year with and
+        without the change, and the difference, for the profiles concerned (DEP-BR-109), either
+        for a draft change or for an existing proposal before approving it. Serves the
+        simulation part of DEP-UF-11; the auditor views simulations attached to proposals only.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationRequest"
+      responses:
+        "200":
+          description: The simulation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Simulation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  # ---------------------------------------------------------------- Runs
+  /v1/runs:
+    get:
+      operationId: listRuns
+      tags: [Runs]
+      summary: List the runs of a legal entity
+      description: >-
+        Run list of DEP-3.2: runs by period with state, version, preparer, releaser, dates,
+        number of assets, total, exceptions and posting result (DEP-BR-106). Serves DEP-UF-10.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - name: fiscalYear
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/FiscalYear"
+        - name: state
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/RunState"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of runs, latest period first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: prepareRun
+      tags: [Runs]
+      summary: Prepare the run of a legal entity for a period
+      description: >-
+        Creates the run and starts the calculation of version 1 in the background (DEP-BR-045,
+        DEP-AD-008). Refused if the period is closed (DEP-BR-039), is period 13 (DEP-BR-040),
+        the run of the previous period is not posted (DEP-BR-041, except the first run after
+        cut-over, DEP-BR-102), or a run of the period exists that is not discarded
+        (DEP-BR-042). Serves DEP-UF-08. Problem types for 409: `period-closed`, `period-13`,
+        `previous-run-not-posted`, `run-exists`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunPreparation"
+      responses:
+        "202":
+          description: The run, `CALCULATING`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/runs/{runId}:
+    get:
+      operationId: getRun
+      tags: [Runs]
+      summary: View one run
+      description: Run detail of DEP-3.2, header and latest version, with the outdated indicator (DEP-BR-044, DEP-BR-056, DEP-BR-106). Serves DEP-UF-10.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The run.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/runs/{runId}/recalculate:
+    post:
+      operationId: recalculateRun
+      tags: [Runs]
+      summary: Recalculate a run into a new version
+      description: >-
+        Starts the calculation of a new version that replaces the amounts of the previous one
+        entirely (DEP-BR-052), from `CALCULATED`, in the background (DEP-AD-008). Serves
+        DEP-UF-08. Problem types for 409: `run-not-calculated`, `period-closed`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "202":
+          description: The run, `CALCULATING` its new version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/runs/{runId}/restart:
+    post:
+      operationId: restartRun
+      tags: [Runs]
+      summary: Restart a failed calculation
+      description: >-
+        Restarts a `FAILED` calculation from its last checkpoint, without loss or duplicate
+        amounts (DEP-BR-120, DEP-AD-008). Serves DEP-UF-08. Problem types for 409:
+        `run-not-failed`, `period-closed`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "202":
+          description: The run, `CALCULATING` again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/runs/{runId}/discard:
+    post:
+      operationId: discardRun
+      tags: [Runs]
+      summary: Discard a run before release
+      description: Discards a `CALCULATED` or `FAILED` run; it has no effect on any profile and a new run may be prepared (DEP-BR-051). Serves DEP-UF-08. Problem type for 409 - `run-not-discardable`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The run, `DISCARDED`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/runs/{runId}/submit:
+    post:
+      operationId: submitRun
+      tags: [Runs]
+      summary: Submit the latest version of a run for release
+      description: >-
+        Submits the latest calculated version (DEP-BR-044); refused when the run is outdated
+        (DEP-BR-056) or the period is closed (DEP-BR-039). Serves DEP-UF-08. Problem types for
+        409: `run-not-calculated`, `not-latest-version`, `run-outdated`, `period-closed`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunVersionReference"
+      responses:
+        "200":
+          description: The run, `SUBMITTED`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/runs/{runId}/release:
+    post:
+      operationId: releaseRun
+      tags: [Runs]
+      summary: Release a submitted run for posting
+      description: >-
+        Releases the submitted version and starts its posting (DEP-BR-050, DEP-BR-054,
+        DEP-AD-005). Refused when the releaser prepared, recalculated or submitted that version,
+        whatever roles they hold (DEP-BR-003, SEC-005), when the period has been closed, when the
+        run is outdated (DEP-BR-056), or when an exception of the run report is not acknowledged.
+        Publishes `DepreciationRunReleased`. Serves DEP-UF-09. Problem types for 409:
+        `four-eyes`, `run-not-submitted`, `not-latest-version`, `run-outdated`, `period-closed`,
+        `exceptions-not-acknowledged`.
+      x-roles-allowed: [depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunRelease"
+      responses:
+        "200":
+          description: The run, `RELEASED`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/runs/{runId}/return:
+    post:
+      operationId: returnRun
+      tags: [Runs]
+      summary: Return a submitted run to the accountant
+      description: Returns a `SUBMITTED` run with a comment; it becomes `CALCULATED` again (DEP-BR-051). Serves DEP-UF-09. Problem type for 409 - `run-not-submitted`.
+      x-roles-allowed: [depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunReturn"
+      responses:
+        "200":
+          description: The run, `CALCULATED`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/runs/{runId}/corrected-batches:
+    post:
+      operationId: submitCorrectedBatches
+      tags: [Runs]
+      summary: Build and submit corrected batches for the rejected lines of a run
+      description: >-
+        After the cause is corrected, builds new batches, with new identifiers, for the rejected
+        lines only, and submits the run again for release (DEP-BR-055, DEP-BR-064). If the period
+        has been closed, the rejected lines are not posted, the profiles are caught up in the
+        next run and the run is completed with the accepted batches. Serves DEP-UF-08. Problem
+        type for 409: `run-not-rejected`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The run, `SUBMITTED` with its corrected batches, or `POSTED` when the period was closed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/runs/{runId}/versions:
+    get:
+      operationId: listRunVersions
+      tags: [Runs]
+      summary: List the versions of a run
+      description: Every version of the run, including recalculated and discarded ones, with its preparer, submitter, releaser and times (DEP-BR-052, DEP-BR-106). Serves DEP-UF-10.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The versions, latest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RunVersion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/runs/{runId}/versions/{version}/report:
+    get:
+      operationId: getRunReport
+      tags: [Runs]
+      summary: View the run report of a version
+      description: >-
+        The run report of DEP-BR-049 for one version, with the low-value, fully depreciated,
+        zero-base and suspended profiles it counts (DEP-BR-086, DEP-BR-099, DEP-BR-100,
+        DEP-BR-101) and the profiles whose state changed in the period (assumption Q7 of the
+        epic DEP-E05). Serves DEP-UF-10. Exportable (DEP-BR-110).
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/RunVersionPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The run report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunReport"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/CsvExport"
+            application/pdf:
+              schema:
+                $ref: "#/components/schemas/PdfExport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/runs/{runId}/versions/{version}/lines:
+    get:
+      operationId: listRunLines
+      tags: [Runs]
+      summary: View the run lines of a version, asset by asset
+      description: >-
+        For each asset of the version: period amount, catch-up amounts per original period,
+        reversal and disposal amounts, method applied, R, m and M, cost centre and accounts
+        (DEP-BR-046, DEP-BR-047, DEP-18.1.5). Serves DEP-UF-10. Exportable, one row per asset.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/RunVersionPath"
+        - name: assetId
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AssetId"
+        - name: categoryCode
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/CategoryCode"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of run lines.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunLinePage"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/CsvExport"
+            application/pdf:
+              schema:
+                $ref: "#/components/schemas/PdfExport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/runs/{runId}/posting-batches:
+    get:
+      operationId: listPostingBatches
+      tags: [Runs]
+      summary: List the posting batches of a run
+      description: Every batch of the run, corrected ones included, with identifier, totals, sending time, result and journal number (DEP-BR-054, DEP-BR-055, DEP-BR-106). Serves DEP-UF-10.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The batches of the run.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PostingBatchSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/runs/{runId}/posting-batches/{batchId}:
+    get:
+      operationId: getPostingBatch
+      tags: [Runs]
+      summary: View one posting batch with its lines
+      description: The summarised lines of a batch with their texts, results and rejection reasons per line (DEP-BR-061, DEP-BR-064, DEP-BR-055, DEP-BR-106; DEP-EX-08). Serves DEP-UF-10.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/BatchIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The batch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostingBatch"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/runs/{runId}/posting-batches/{batchId}/lines/{lineNumber}/assets:
+    get:
+      operationId: listPostingLineAssets
+      tags: [Runs]
+      summary: View the assets whose amounts a summarised line contains
+      description: The detail by asset of one summarised line, the subledger of the journal (DEP-BR-061, DEP-BR-106). Serves DEP-UF-10.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/RunIdPath"
+        - $ref: "#/components/parameters/BatchIdPath"
+        - name: lineNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5000
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of assets of the line.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostingLineAssetPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  # ---------------------------------------------------------------- Inquiries
+  /v1/balances:
+    get:
+      operationId: getBalances
+      tags: [Inquiries]
+      summary: View balances and movements by category and cost centre
+      description: >-
+        Cost, accumulated depreciation and NBV by category and cost centre at the end of a
+        period, with the movements of the period (DEP-BR-107). Serves DEP-UF-10 and DEP-UF-12.
+        Exportable (DEP-BR-110).
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - $ref: "#/components/parameters/FiscalPeriodQuery"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The balances.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Balances"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/CsvExport"
+            application/pdf:
+              schema:
+                $ref: "#/components/schemas/PdfExport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/reconciliations:
+    get:
+      operationId: getReconciliation
+      tags: [Inquiries]
+      summary: View the reconciliation of a period with the general ledger
+      description: >-
+        Movements of the depreciation expense, accumulated depreciation and disposal clearing
+        accounts posted by the accepted batches, against the movements recorded in Depreciation,
+        with every difference (DEP-BR-121, DEP-AD-005). Exportable (DEP-BR-110).
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - $ref: "#/components/parameters/FiscalPeriodQuery"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The reconciliation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reconciliation"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/CsvExport"
+            application/pdf:
+              schema:
+                $ref: "#/components/schemas/PdfExport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  # ---------------------------------------------------------------- Projections
+  /v1/projections:
+    get:
+      operationId: listProjections
+      tags: [Projections]
+      summary: List the projections of a legal entity
+      description: >-
+        Stored projections of the legal entity, and the caller's own unstored ones (DEP-18.1.6,
+        DEP-AD-009). Serves DEP-UF-11.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - name: state
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ProjectionState"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of projections, latest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: requestProjection
+      tags: [Projections]
+      summary: Request a projection
+      description: >-
+        Starts a projection of a legal entity, optionally restricted to categories, cost centres
+        or assets, over one to ten fiscal years from the period after the last posted run, by
+        period or by fiscal year (DEP-BR-108), calculated in the background (DEP-17.2). A
+        projection requested by a user holding only the auditor role is not stored: only its
+        requester sees it, and it is deleted when discarded or 24 hours after it is ready
+        (DEP-BR-004, assumption Q8 of the epic DEP-E07, DEP-AD-009). Serves DEP-UF-11.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectionRequest"
+      responses:
+        "202":
+          description: The projection, `REQUESTED`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Projection"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/projections/{projectionId}:
+    get:
+      operationId: getProjection
+      tags: [Projections]
+      summary: View one projection
+      description: State, request, data basis, totals by fiscal year and expiry of a projection (DEP-18.1.6). Serves DEP-UF-11.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/ProjectionIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The projection.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Projection"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: discardProjection
+      tags: [Projections]
+      summary: Discard an unstored projection when its requester leaves it
+      description: >-
+        Deletes a projection that is not stored, by its requester only (assumption Q8 of the
+        epic DEP-E07, DEP-AD-009). Stored projections expire after 90 days and cannot be
+        discarded. Serves DEP-UF-11. Problem type for 409: `projection-stored`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/ProjectionIdPath"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "204":
+          description: The projection is deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/projections/{projectionId}/results:
+    get:
+      operationId: listProjectionResults
+      tags: [Projections]
+      summary: View the results of a ready projection
+      description: >-
+        Projected depreciation per asset by fiscal year or period, suspended profiles with no
+        projected amount and the indication that they are suspended (DEP-BR-086), pending and
+        held profiles listed apart (DEP-BR-108). Reproduces DEP-EX-15. Serves DEP-UF-11.
+        Exportable, one row per asset or per asset and period (DEP-BR-110). Problem type for 409:
+        `projection-not-ready`.
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/ProjectionIdPath"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of projection rows.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectionResultPage"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/CsvExport"
+            application/pdf:
+              schema:
+                $ref: "#/components/schemas/PdfExport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  # ---------------------------------------------------------------- Audit trail
+  /v1/audit-records:
+    get:
+      operationId: listAuditRecords
+      tags: [Audit trail]
+      summary: View the audit trail
+      description: >-
+        Audit trail screen of DEP-3.2: changes to profiles, parameters, mappings, changes in
+        estimate and runs, notices processed and exports, filtered by object, user, function and
+        time (DEP-BR-118, DEP-BR-004). Read only. Serves DEP-UF-12. Exportable (DEP-BR-110).
+      x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
+      parameters:
+        - $ref: "#/components/parameters/LegalEntityIdQuery"
+        - name: objectType
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AuditObjectType"
+        - name: objectId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: function
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of audit records, latest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditRecordPage"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/CsvExport"
+            application/pdf:
+              schema:
+                $ref: "#/components/schemas/PdfExport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  # ---------------------------------------------------------------- Cut-over
+  /v1/migrated-category-parameter-versions:
+    post:
+      operationId: importMigratedCategoryParameters
+      tags: [Cut-over]
+      summary: Import the category parameters in force at cut-over
+      description: >-
+        Takes over category parameters as approved versions with their original valid-from date
+        (assumption Q2 of the epic DEP-E01), validated by DEP-BR-032. Resending a record already
+        imported has no effect. Cut-over only (DEP-AD-012).
+      x-roles-allowed: [depreciation-migrator]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              maxItems: 1000
+              items:
+                $ref: "#/components/schemas/MigratedCategoryParameters"
+      responses:
+        "200":
+          description: The result per record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/migrated-account-mapping-versions:
+    post:
+      operationId: importMigratedAccountMappings
+      tags: [Cut-over]
+      summary: Import the account mappings in force at cut-over
+      description: >-
+        Takes over account mappings as approved versions with their original valid-from period
+        (assumption Q2 of the epic DEP-E01, DEP-BR-058). Resending a record already imported has
+        no effect. Cut-over only (DEP-AD-012).
+      x-roles-allowed: [depreciation-migrator]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              maxItems: 1000
+              items:
+                $ref: "#/components/schemas/MigratedAccountMapping"
+      responses:
+        "200":
+          description: The result per record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/migrated-profiles:
+    post:
+      operationId: importMigratedProfiles
+      tags: [Cut-over]
+      summary: Import migrated profiles with their history
+      description: >-
+        Accepts profiles created by migration with their legacy parameters, residual value set
+        individually, accumulated depreciation, planned end period, switch indicator, state and
+        period-by-period history (DEP-BR-102). Resending a record already imported has no effect.
+        Cut-over only (DEP-AD-012).
+      x-roles-allowed: [depreciation-migrator]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              maxItems: 1000
+              items:
+                $ref: "#/components/schemas/MigratedProfile"
+      responses:
+        "200":
+          description: The result per record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OpenID Connect access token of the corporate identity provider, audience `depreciation-service`, with the `groups` and `legalEntities` claims (DEP-AD-007).
+  parameters:
+    LegalEntityIdQuery:
+      name: legalEntityId
+      in: query
+      required: true
+      description: A legal entity the caller is authorised for (DEP-BR-002); another one is refused with 403.
+      schema:
+        $ref: "#/components/schemas/LegalEntityId"
+    FiscalPeriodQuery:
+      name: fiscalPeriod
+      in: query
+      required: true
+      schema:
+        $ref: "#/components/schemas/FiscalPeriod"
+    AssetIdPath:
+      name: assetId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/AssetId"
+    VersionIdPath:
+      name: versionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ChangeIdPath:
+      name: changeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RunIdPath:
+      name: runId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RunVersionPath:
+      name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    BatchIdPath:
+      name: batchId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ProjectionIdPath:
+      name: projectionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Page number, from 0. Ignored for `text/csv` and `application/pdf`, which hold every row.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 50
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Correlation identifier of the business operation; generated when missing (INT-007).
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: The request is invalid; the problem lists the failing fields.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: The bearer token is missing or invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: The caller lacks the role of the operation, or names a legal entity they are not authorised for (DEP-BR-001, DEP-BR-002).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: The record does not exist, or belongs to a legal entity the caller is not authorised for.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: A business rule refuses the command in the object's current state; `type` names the rule kind listed in the operation's description.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    # ---------------------------------------------------------------- Common values
+    Problem:
+      type: object
+      description: Problem details (RFC 9457), media type `application/problem+json` (INT-006).
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Stable URI of the error kind, such as `/problems/depreciation/period-closed`.
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        errors:
+          type: array
+          description: The failing fields of a validation error.
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    LegalEntityId:
+      type: string
+      description: Legal entity code, `LE01` to `LE12` (DEP-1.4).
+      pattern: "^LE[0-9]{2}$"
+    AssetId:
+      type: string
+      description: Asset identifier, `FA-` followed by eight digits, as in the Asset Register (DEP-18.1.1).
+      pattern: "^FA-[0-9]{8}$"
+    CategoryCode:
+      type: string
+      description: Asset category code of the Asset Register's list, such as `MACH` (DEP-2).
+      minLength: 1
+      maxLength: 10
+    Currency:
+      type: string
+      description: ISO 4217 code of the functional currency of the legal entity (DEP-1.3, DEP-BR-066).
+      pattern: "^[A-Z]{3}$"
+    Amount:
+      # Assumption Q10. Amounts are JSON strings holding a decimal with exactly two decimals (the specification's convention), next to a `currency` field, rather than JSON numbers, so that no consumer reads them as binary floating point and the two decimals survive (INT-005, DEP-AD-010).
+      type: string
+      description: Amount in the functional currency of the legal entity, with two decimals, for example `1357.15` (Conventions of the specification).
+      pattern: "^-?[0-9]{1,15}\\.[0-9]{2}$"
+    Percentage:
+      type: string
+      description: Percentage with up to two decimals, for example `40` or `5.25`.
+      pattern: "^[0-9]{1,3}(\\.[0-9]{1,2})?$"
+    FiscalYear:
+      type: integer
+      description: Fiscal year, as in `2026`.
+      minimum: 1900
+      maximum: 9999
+    FiscalPeriod:
+      type: string
+      description: Fiscal period written `YYYY-Pnn`, for example `2026-P05` (Conventions of the specification).
+      pattern: "^[0-9]{4}-P(0[1-9]|1[0-3])$"
+    UserId:
+      type: string
+      description: Identifier of a user, the subject of their token; never a name (SEC-009).
+    Method:
+      type: string
+      description: Depreciation method (DEP-BR-015).
+      enum: [SL, DB, NONE]
+    MethodApplied:
+      type: string
+      description: Method applied in a period (DEP-BR-046).
+      enum: [STRAIGHT_LINE, DECLINING_BALANCE, STRAIGHT_LINE_AFTER_SWITCH, LOW_VALUE]
+    ProfileState:
+      type: string
+      description: State of a profile (DEP-BR-014).
+      enum: [PENDING, ACTIVE, SUSPENDED, HELD, FULLY_DEPRECIATED, NOT_DEPRECIATED, CLOSED]
+    VersionState:
+      type: string
+      description: State of a version of category parameters or account mapping (DEP-18.1.2, DEP-18.1.3).
+      enum: [PROPOSED, APPROVED, REJECTED]
+    ChangeInEstimateState:
+      type: string
+      description: State of a change in estimate (DEP-18.1.4).
+      enum: [PROPOSED, APPROVED, REJECTED, APPLIED, WITHDRAWN]
+    RunState:
+      type: string
+      description: State of a run (DEP-BR-044).
+      enum: [CALCULATING, CALCULATED, SUBMITTED, RELEASED, POSTED, REJECTED, DISCARDED, FAILED]
+    PeriodStatus:
+      type: string
+      description: Status of a fiscal period (DEP-BR-038), as the Fiscal Calendar names it.
+      enum: [OPEN, CLOSING, CLOSED]
+    LineType:
+      type: string
+      description: Type of a depreciation entry or posting line (DEP-BR-047, DEP-BR-061, DEP-BR-088, DEP-BR-094).
+      enum: [CURRENT, CATCH_UP, REVERSAL, DISPOSAL]
+    DebitCredit:
+      type: string
+      enum: [DEBIT, CREDIT]
+    ProjectionState:
+      type: string
+      description: State of a projection result (DEP-18.1.6).
+      enum: [REQUESTED, CALCULATING, READY, EXPIRED]
+    Granularity:
+      type: string
+      description: Projection by period or by fiscal year (DEP-BR-108).
+      enum: [PERIOD, FISCAL_YEAR]
+    AuditObjectType:
+      type: string
+      enum: [PROFILE, CATEGORY_PARAMETERS, ACCOUNT_MAPPING, CHANGE_IN_ESTIMATE, RUN, NOTICE, PROJECTION, EXPORT]
+    NoticeExceptionStatus:
+      type: string
+      enum: [HELD, APPLIED, REPORTED]
+    ChangeInEstimateProfileResultKind:
+      type: string
+      enum: [VALID, APPLIED, REFUSED]
+    CsvExport:
+      type: string
+      contentMediaType: text/csv
+      description: Data file with one row per asset, or per asset and period (DEP-BR-110).
+    PdfExport:
+      type: string
+      contentMediaType: application/pdf
+      description: Document for printing with the same rows and totals (DEP-BR-110).
+    PageInfo:
+      type: object
+      required: [page, size, totalItems]
+      properties:
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalItems:
+          type: integer
+          minimum: 0
+    # ---------------------------------------------------------------- Profiles
+    Segment:
+      type: object
+      description: The segment in force (DEP-BR-016, DEP-BR-017).
+      required: [firstPeriod, lastPeriod, remainingDepreciableAmountAtStart, periodsInSegment, remainingPeriods, yearAmount, periodAmount]
+      properties:
+        firstPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        lastPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        remainingDepreciableAmountAtStart:
+          $ref: "#/components/schemas/Amount"
+          description: R, the remaining depreciable amount at the start of the segment.
+        periodsInSegment:
+          type: integer
+          description: m, the number of periods of the segment.
+        remainingPeriods:
+          type: integer
+          description: M, the remaining periods up to and including the planned end period.
+        yearAmount:
+          $ref: "#/components/schemas/Amount"
+        periodAmount:
+          $ref: "#/components/schemas/Amount"
+    ProfileSummary:
+      type: object
+      description: One row of the profile list (DEP-3.2).
+      required: [assetId, legalEntityId, categoryCode, costCentre, method, currency, acquisitionCost, accumulatedDepreciation, netBookValue, state]
+      properties:
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        description:
+          type: string
+          maxLength: 200
+          description: Description of the asset, from the Asset Register.
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        costCentre:
+          type: string
+        method:
+          $ref: "#/components/schemas/Method"
+        usefulLife:
+          type: integer
+          description: Useful life in whole years; absent for method `NONE`.
+        inServicePeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        plannedEndPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        acquisitionCost:
+          $ref: "#/components/schemas/Amount"
+        accumulatedDepreciation:
+          $ref: "#/components/schemas/Amount"
+        netBookValue:
+          $ref: "#/components/schemas/Amount"
+        state:
+          $ref: "#/components/schemas/ProfileState"
+    ProfilePage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/ProfileSummary"
+    Profile:
+      description: A depreciation profile (DEP-18.1.1) with its current values (DEP-4.2).
+      allOf:
+        - $ref: "#/components/schemas/ProfileSummary"
+        - type: object
+          required: [quantity, inServiceDate, residualValue, residualValueSetIndividually, lowValueTreatment, depreciableBase, remainingDepreciableAmount, switchedToStraightLine, firstDepreciationPosted, migrated]
+          properties:
+            asAtPeriod:
+              $ref: "#/components/schemas/FiscalPeriod"
+            location:
+              type: string
+              description: Location of the asset, from the Asset Register.
+            quantity:
+              type: integer
+              minimum: 0
+            inServiceDate:
+              type: string
+              format: date
+            decliningBalanceRate:
+              $ref: "#/components/schemas/Percentage"
+            switchedToStraightLine:
+              type: boolean
+              description: Indicator that a `DB` profile has switched to straight-line (DEP-BR-020).
+            residualValue:
+              $ref: "#/components/schemas/Amount"
+            residualValueSetIndividually:
+              type: boolean
+              description: The residual value was set individually and the percentage no longer applies (DEP-BR-011).
+            residualValuePercentage:
+              $ref: "#/components/schemas/Percentage"
+            lowValueTreatment:
+              type: boolean
+              description: Low-value treatment decided at creation (DEP-BR-098).
+            depreciableBase:
+              $ref: "#/components/schemas/Amount"
+            remainingDepreciableAmount:
+              $ref: "#/components/schemas/Amount"
+            remainingPeriods:
+              type: integer
+              minimum: 0
+            unpostedDepreciation:
+              $ref: "#/components/schemas/Amount"
+              description: Depreciation of a run not yet posted, shown separately (DEP-BR-012).
+            stateSincePeriod:
+              $ref: "#/components/schemas/FiscalPeriod"
+            stateReason:
+              type: string
+            holdReason:
+              type: string
+            outOfUseDate:
+              type: string
+              format: date
+            firstSuspendedPeriod:
+              $ref: "#/components/schemas/FiscalPeriod"
+            returnToUseDate:
+              type: string
+              format: date
+            resumptionPeriod:
+              $ref: "#/components/schemas/FiscalPeriod"
+            currentSegment:
+              $ref: "#/components/schemas/Segment"
+            firstDepreciationPosted:
+              type: boolean
+              description: The first run that depreciates the asset is posted; amendment is no longer possible (DEP-BR-009).
+            migrated:
+              type: boolean
+              description: The profile was created by migration (DEP-BR-102).
+    ProfileAmendment:
+      type: object
+      description: Amendment before the first depreciation (DEP-BR-009, DEP-BR-098); at least one value besides the reason.
+      required: [reason]
+      minProperties: 2
+      properties:
+        method:
+          $ref: "#/components/schemas/Method"
+        usefulLife:
+          type: integer
+          minimum: 1
+          maximum: 50
+        decliningBalanceRate:
+          $ref: "#/components/schemas/Percentage"
+        residualValue:
+          $ref: "#/components/schemas/Amount"
+        removeLowValueTreatment:
+          type: boolean
+          const: true
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    ProfileResolution:
+      type: object
+      required: [comment]
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: How the accountant resolved the pending or held profile.
+    ScheduleRow:
+      type: object
+      required: [fiscalPeriod, amount, accumulatedDepreciation, netBookValue, status]
+      properties:
+        fiscalPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        amount:
+          $ref: "#/components/schemas/Amount"
+        accumulatedDepreciation:
+          $ref: "#/components/schemas/Amount"
+        netBookValue:
+          $ref: "#/components/schemas/Amount"
+        status:
+          type: string
+          enum: [POSTED, CALCULATED, PROJECTED, SUSPENDED]
+    Schedule:
+      type: object
+      description: Schedule view of DEP-3.2.
+      required: [assetId, currency, plannedEndPeriod, years]
+      properties:
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        plannedEndPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        years:
+          type: array
+          items:
+            type: object
+            required: [fiscalYear, periods, depreciationInYear, accumulatedAtYearEnd, netBookValueAtYearEnd]
+            properties:
+              fiscalYear:
+                $ref: "#/components/schemas/FiscalYear"
+              yearAmounts:
+                type: array
+                description: The rounded year amount of each segment of the year (DEP-BR-021).
+                items:
+                  $ref: "#/components/schemas/Segment"
+              periods:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScheduleRow"
+              depreciationInYear:
+                $ref: "#/components/schemas/Amount"
+              accumulatedAtYearEnd:
+                $ref: "#/components/schemas/Amount"
+              netBookValueAtYearEnd:
+                $ref: "#/components/schemas/Amount"
+    DepreciationEntry:
+      type: object
+      description: A period depreciation entry (DEP-18.1.1).
+      required: [fiscalPeriod, amount, lineType, postedInPeriod, runId, runVersion]
+      properties:
+        fiscalPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        amount:
+          $ref: "#/components/schemas/Amount"
+        lineType:
+          $ref: "#/components/schemas/LineType"
+        postedInPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        runId:
+          type: string
+          format: uuid
+        runVersion:
+          type: integer
+        batchId:
+          type: string
+          format: uuid
+        migrated:
+          type: boolean
+          description: History taken over from the legacy system (DEP-BR-102); no run or batch.
+    DepreciationEntryPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/DepreciationEntry"
+    AppliedChange:
+      type: object
+      required: [kind, effectivePeriod, recordedAt]
+      properties:
+        kind:
+          type: string
+          enum: [AMENDMENT, CHANGE_IN_ESTIMATE, COST_ADJUSTMENT, TRANSFER, SUSPENSION, RESUMPTION, PARTIAL_DISPOSAL, FULL_DISPOSAL, STATE_CHANGE]
+        effectivePeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        effectiveDate:
+          type: string
+          format: date
+        reference:
+          type: string
+          description: The change in estimate identifier or the notice identifier that caused it.
+        reason:
+          type: string
+        before:
+          type: object
+          additionalProperties: true
+        after:
+          type: object
+          additionalProperties: true
+        recordedAt:
+          type: string
+          format: date-time
+    AppliedChangePage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/AppliedChange"
+    NoticeType:
+      type: string
+      description: Notice of the Asset Register (DEP-19.1).
+      enum: [ASSET_CAPITALISED, ASSET_COST_ADJUSTED, ASSET_TAKEN_OUT_OF_USE, ASSET_RETURNED_TO_USE, ASSET_DISPOSED, ASSET_TRANSFERRED]
+    Notice:
+      type: object
+      required: [noticeId, type, receivedAt, outcome]
+      properties:
+        noticeId:
+          type: string
+          format: uuid
+          description: The `eventId` of the notice.
+        type:
+          $ref: "#/components/schemas/NoticeType"
+        effectiveDate:
+          type: string
+          format: date
+        receivedAt:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          enum: [APPLIED, HELD, ALREADY_PROCESSED, EXCEPTION]
+        reason:
+          type: string
+    NoticePage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Notice"
+    NoticeException:
+      type: object
+      required: [noticeId, assetId, legalEntityId, type, receivedAt, reason, status]
+      properties:
+        noticeId:
+          type: string
+          format: uuid
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        type:
+          $ref: "#/components/schemas/NoticeType"
+        receivedAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          enum: [SECOND_CAPITALISATION, ASSET_WITHOUT_PROFILE, PERIOD_MISSING, PROFILE_PENDING, PROFILE_LOCKED_BY_RUN]
+        status:
+          $ref: "#/components/schemas/NoticeExceptionStatus"
+    NoticeExceptionPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/NoticeException"
+    FiscalPeriodStatus:
+      type: object
+      required: [legalEntityId, fiscalYear, period, endDate, status]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        fiscalYear:
+          $ref: "#/components/schemas/FiscalYear"
+        period:
+          type: integer
+          minimum: 1
+          maximum: 13
+        startDate:
+          type: string
+          format: date
+          description: Absent for period 13, which has no dates of its own (DEP-BR-036).
+        endDate:
+          type: string
+          format: date
+        status:
+          $ref: "#/components/schemas/PeriodStatus"
+    # ---------------------------------------------------------------- Category parameters and mapping
+    Decision:
+      type: object
+      properties:
+        proposedBy:
+          $ref: "#/components/schemas/UserId"
+        proposedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          $ref: "#/components/schemas/UserId"
+        decidedAt:
+          type: string
+          format: date-time
+        rejectionReason:
+          type: string
+    CategoryParametersProposal:
+      type: object
+      description: A proposed version of category parameters (DEP-BR-031, DEP-BR-032, DEP-BR-033).
+      required: [legalEntityId, categoryCode, validFrom, method, residualValuePercentage, lowValueEligible, reason]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        validFrom:
+          type: string
+          format: date
+        method:
+          $ref: "#/components/schemas/Method"
+        usefulLife:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Required for `SL` and `DB`.
+        decliningBalanceRate:
+          $ref: "#/components/schemas/Percentage"
+          description: Required for `DB`, greater than 0 and at most 100; empty for `SL` and `NONE`.
+        residualValuePercentage:
+          $ref: "#/components/schemas/Percentage"
+          description: From 0 to 50.
+        lowValueEligible:
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    CategoryParametersVersion:
+      allOf:
+        - $ref: "#/components/schemas/CategoryParametersProposal"
+        - $ref: "#/components/schemas/Decision"
+        - type: object
+          required: [versionId, version, versionState]
+          properties:
+            versionId:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              minimum: 1
+            versionState:
+              $ref: "#/components/schemas/VersionState"
+            validTo:
+              type: string
+              format: date
+              description: The day before the valid-from date of the next approved version (DEP-BR-033).
+            migrated:
+              type: boolean
+    CategoryParametersVersionPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/CategoryParametersVersion"
+    AccountMappingProposal:
+      type: object
+      description: A proposed version of the category account mapping (DEP-BR-058).
+      required: [legalEntityId, categoryCode, validFromPeriod, depreciationExpenseAccount, accumulatedDepreciationAccount, disposalClearingAccount, reason]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        validFromPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        depreciationExpenseAccount:
+          type: string
+        accumulatedDepreciationAccount:
+          type: string
+        disposalClearingAccount:
+          type: string
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    AccountMappingVersion:
+      allOf:
+        - $ref: "#/components/schemas/AccountMappingProposal"
+        - $ref: "#/components/schemas/Decision"
+        - type: object
+          required: [versionId, version, versionState, confirmations]
+          properties:
+            versionId:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              minimum: 1
+            versionState:
+              $ref: "#/components/schemas/VersionState"
+            confirmations:
+              type: array
+              description: The date each account was confirmed by the general ledger (DEP-BR-059).
+              items:
+                type: object
+                required: [account, confirmedOn]
+                properties:
+                  account:
+                    type: string
+                  confirmedOn:
+                    type: string
+                    format: date
+            migrated:
+              type: boolean
+    AccountMappingVersionPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/AccountMappingVersion"
+    Rejection:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    # ---------------------------------------------------------------- Changes in estimate
+    EstimateValues:
+      type: object
+      description: The items a change in estimate may change (DEP-BR-067); at least one.
+      minProperties: 1
+      properties:
+        usefulLife:
+          type: integer
+          minimum: 1
+          maximum: 50
+        residualValue:
+          $ref: "#/components/schemas/Amount"
+        method:
+          $ref: "#/components/schemas/Method"
+        decliningBalanceRate:
+          $ref: "#/components/schemas/Percentage"
+    Selection:
+      type: object
+      description: Criteria of a change in estimate by selection (DEP-BR-074); profiles of one legal entity matching every criterion given.
+      minProperties: 1
+      properties:
+        categoryCodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryCode"
+        costCentres:
+          type: array
+          items:
+            type: string
+        methods:
+          type: array
+          items:
+            $ref: "#/components/schemas/Method"
+        inServiceDateFrom:
+          type: string
+          format: date
+        inServiceDateBefore:
+          type: string
+          format: date
+        assetIds:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetId"
+    ChangeInEstimateProposal:
+      type: object
+      description: One profile (`assetId`) or a selection, never both.
+      required: [legalEntityId, values, effectivePeriod, reason]
+      oneOf:
+        - required: [assetId]
+        - required: [selection]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        selection:
+          $ref: "#/components/schemas/Selection"
+        values:
+          $ref: "#/components/schemas/EstimateValues"
+        effectivePeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    ChangeInEstimate:
+      allOf:
+        - $ref: "#/components/schemas/ChangeInEstimateProposal"
+        - $ref: "#/components/schemas/Decision"
+        - type: object
+          required: [changeId, state, profileCount, refusedCount]
+          properties:
+            changeId:
+              type: string
+              format: uuid
+            state:
+              $ref: "#/components/schemas/ChangeInEstimateState"
+            profileCount:
+              type: integer
+              minimum: 0
+            refusedCount:
+              type: integer
+              minimum: 0
+            simulation:
+              $ref: "#/components/schemas/Simulation"
+            appliedAt:
+              type: string
+              format: date-time
+    ChangeInEstimatePage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/ChangeInEstimate"
+    ChangeInEstimateProfile:
+      type: object
+      required: [assetId, result]
+      properties:
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        result:
+          $ref: "#/components/schemas/ChangeInEstimateProfileResultKind"
+        refusalReason:
+          type: string
+          description: The rule that refuses the change for this profile (DEP-BR-071, DEP-BR-032).
+        before:
+          $ref: "#/components/schemas/EstimateSnapshot"
+        after:
+          $ref: "#/components/schemas/EstimateSnapshot"
+    EstimateSnapshot:
+      type: object
+      properties:
+        usefulLife:
+          type: integer
+        residualValue:
+          $ref: "#/components/schemas/Amount"
+        method:
+          $ref: "#/components/schemas/Method"
+        decliningBalanceRate:
+          $ref: "#/components/schemas/Percentage"
+        plannedEndPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+    ChangeInEstimateProfilePage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/ChangeInEstimateProfile"
+    SimulationRequest:
+      type: object
+      description: Either an existing proposal (`changeId`) or a draft change.
+      oneOf:
+        - required: [changeId]
+        - required: [proposal]
+      properties:
+        changeId:
+          type: string
+          format: uuid
+        proposal:
+          $ref: "#/components/schemas/ChangeInEstimateProposal"
+    SimulationYear:
+      type: object
+      required: [fiscalYear, withoutChange, withChange, difference]
+      properties:
+        fiscalYear:
+          $ref: "#/components/schemas/FiscalYear"
+        withoutChange:
+          $ref: "#/components/schemas/Amount"
+        withChange:
+          $ref: "#/components/schemas/Amount"
+        difference:
+          $ref: "#/components/schemas/Amount"
+    Simulation:
+      type: object
+      description: Projected depreciation by fiscal year with and without the change, and the difference (DEP-BR-109).
+      required: [currency, years, profiles]
+      properties:
+        currency:
+          $ref: "#/components/schemas/Currency"
+        calculatedAt:
+          type: string
+          format: date-time
+        years:
+          type: array
+          description: Totals of the profiles concerned.
+          items:
+            $ref: "#/components/schemas/SimulationYear"
+        profiles:
+          type: array
+          items:
+            type: object
+            required: [assetId, years]
+            properties:
+              assetId:
+                $ref: "#/components/schemas/AssetId"
+              years:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SimulationYear"
+    # ---------------------------------------------------------------- Runs
+    RunPreparation:
+      type: object
+      required: [legalEntityId, fiscalPeriod]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        fiscalPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+    RunVersionReference:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version the user reviewed; refused when it is not the latest.
+    RunRelease:
+      type: object
+      required: [version, acknowledgedExceptionIds]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        acknowledgedExceptionIds:
+          type: array
+          description: Every exception of the run report, acknowledged by the supervisor (DEP-BR-050).
+          items:
+            type: string
+            format: uuid
+    RunReturn:
+      type: object
+      required: [comment]
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    RunTotals:
+      type: object
+      required: [currency, profilesDepreciated, totalDepreciation, totalCurrent, totalCatchUp, exceptionCount]
+      properties:
+        currency:
+          $ref: "#/components/schemas/Currency"
+        profilesDepreciated:
+          type: integer
+        totalDepreciation:
+          $ref: "#/components/schemas/Amount"
+        totalCurrent:
+          $ref: "#/components/schemas/Amount"
+        totalCatchUp:
+          $ref: "#/components/schemas/Amount"
+        totalReversal:
+          $ref: "#/components/schemas/Amount"
+        totalDerecognised:
+          $ref: "#/components/schemas/Amount"
+        exceptionCount:
+          type: integer
+    RunVersion:
+      type: object
+      required: [version, preparedBy, calculationStartedAt]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        preparedBy:
+          $ref: "#/components/schemas/UserId"
+          description: The user who prepared, recalculated or restarted this version.
+        calculationStartedAt:
+          type: string
+          format: date-time
+        calculatedAt:
+          type: string
+          format: date-time
+        submittedBy:
+          $ref: "#/components/schemas/UserId"
+        submittedAt:
+          type: string
+          format: date-time
+        releasedBy:
+          $ref: "#/components/schemas/UserId"
+        releasedAt:
+          type: string
+          format: date-time
+        returnComment:
+          type: string
+        discarded:
+          type: boolean
+        totals:
+          $ref: "#/components/schemas/RunTotals"
+    Run:
+      type: object
+      description: A depreciation run (DEP-18.1.5).
+      required: [runId, legalEntityId, fiscalYear, period, fiscalPeriod, state, outdated, latestVersion]
+      properties:
+        runId:
+          type: string
+          format: uuid
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        fiscalYear:
+          $ref: "#/components/schemas/FiscalYear"
+        period:
+          type: integer
+          minimum: 1
+          maximum: 12
+        fiscalPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        periodStartDate:
+          type: string
+          format: date
+        periodEndDate:
+          type: string
+          format: date
+        state:
+          $ref: "#/components/schemas/RunState"
+        outdated:
+          type: boolean
+          description: An event taking effect in or before the period arrived after the calculation started (DEP-BR-056).
+        latestVersion:
+          $ref: "#/components/schemas/RunVersion"
+        postingResult:
+          type: string
+          enum: [NOT_SENT, SENDING, ACCEPTED, PARTLY_REJECTED]
+        journalNumbers:
+          type: array
+          items:
+            type: string
+    RunPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Run"
+    CategoryTotal:
+      type: object
+      required: [amount]
+      properties:
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        costCentre:
+          type: string
+        count:
+          type: integer
+        amount:
+          $ref: "#/components/schemas/Amount"
+        previousPeriodAmount:
+          $ref: "#/components/schemas/Amount"
+        difference:
+          $ref: "#/components/schemas/Amount"
+    ReportedProfile:
+      type: object
+      required: [assetId, categoryCode]
+      properties:
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        state:
+          $ref: "#/components/schemas/ProfileState"
+        previousState:
+          $ref: "#/components/schemas/ProfileState"
+        reason:
+          type: string
+        outOfUseDate:
+          type: string
+          format: date
+        firstSuspendedPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        recalculationKind:
+          type: string
+          enum: [CHANGE_IN_ESTIMATE, COST_ADJUSTMENT, PARTIAL_DISPOSAL, RESUMPTION]
+        segment:
+          $ref: "#/components/schemas/Segment"
+        finalDepreciation:
+          $ref: "#/components/schemas/Amount"
+        derecognisedAccumulatedDepreciation:
+          $ref: "#/components/schemas/Amount"
+        netBookValue:
+          $ref: "#/components/schemas/Amount"
+    RunException:
+      type: object
+      required: [exceptionId, reason]
+      properties:
+        exceptionId:
+          type: string
+          format: uuid
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        reason:
+          type: string
+          description: Why the profile was held or the item reported (DEP-BR-048, DEP-BR-065, DEP-BR-066).
+        acknowledgedBy:
+          $ref: "#/components/schemas/UserId"
+    RunReport:
+      type: object
+      description: The run report of one version (DEP-BR-049).
+      required: [run, version, totals, totalsByCategory, totalsByCostCentre, fullyDepreciated, newEntries, recalculations, disposals, notDepreciated, exceptions, postingBatches]
+      properties:
+        run:
+          $ref: "#/components/schemas/Run"
+        version:
+          $ref: "#/components/schemas/RunVersion"
+        totals:
+          $ref: "#/components/schemas/RunTotals"
+        totalsByCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+        totalsByCostCentre:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+        fullyDepreciated:
+          type: array
+          description: Profiles that reach their planned end period or a remaining amount of zero in the run.
+          items:
+            $ref: "#/components/schemas/ReportedProfile"
+        fullyDepreciatedByCategory:
+          type: array
+          description: Fully depreciated profiles counted by category (DEP-BR-100).
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+        newEntries:
+          type: array
+          description: Profiles first depreciated in the run, and zero-base profiles created since the last run (DEP-BR-101).
+          items:
+            $ref: "#/components/schemas/ReportedProfile"
+        lowValueByCategory:
+          type: array
+          description: Number and total of low-value assets depreciated, by category (DEP-BR-099).
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+        recalculations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportedProfile"
+        disposals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportedProfile"
+        notDepreciated:
+          type: array
+          description: Profiles `PENDING`, `HELD` and `SUSPENDED`, listed without depreciation.
+          items:
+            $ref: "#/components/schemas/ReportedProfile"
+        suspendedByCategory:
+          type: array
+          description: Number and total NBV of suspended profiles by category (DEP-BR-086).
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+        stateChanges:
+          type: array
+          description: Profiles suspended or resumed in the period (assumption Q7 of the epic DEP-E05).
+          items:
+            $ref: "#/components/schemas/ReportedProfile"
+        exceptions:
+          type: array
+          items:
+            $ref: "#/components/schemas/RunException"
+        postingBatches:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostingBatchSummary"
+    Accounts:
+      type: object
+      properties:
+        depreciationExpenseAccount:
+          type: string
+        accumulatedDepreciationAccount:
+          type: string
+        disposalClearingAccount:
+          type: string
+    RunLine:
+      type: object
+      description: The calculation of one asset in a run version (DEP-BR-046).
+      required: [assetId, categoryCode, costCentre, periodAmount]
+      properties:
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        costCentre:
+          type: string
+        methodApplied:
+          $ref: "#/components/schemas/MethodApplied"
+        segment:
+          $ref: "#/components/schemas/Segment"
+        periodAmount:
+          $ref: "#/components/schemas/Amount"
+        catchUp:
+          type: array
+          items:
+            type: object
+            required: [originalPeriod, amount]
+            properties:
+              originalPeriod:
+                $ref: "#/components/schemas/FiscalPeriod"
+              amount:
+                $ref: "#/components/schemas/Amount"
+        reversals:
+          type: array
+          items:
+            type: object
+            required: [originalPeriod, amount]
+            properties:
+              originalPeriod:
+                $ref: "#/components/schemas/FiscalPeriod"
+              amount:
+                $ref: "#/components/schemas/Amount"
+        derecognisedAccumulatedDepreciation:
+          $ref: "#/components/schemas/Amount"
+        accumulatedDepreciationAfterPosting:
+          $ref: "#/components/schemas/Amount"
+        netBookValueAfterPosting:
+          $ref: "#/components/schemas/Amount"
+        accounts:
+          $ref: "#/components/schemas/Accounts"
+    RunLinePage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items, currency]
+          properties:
+            currency:
+              $ref: "#/components/schemas/Currency"
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/RunLine"
+    PostingBatchSummary:
+      type: object
+      required: [batchId, runVersion, status, lineCount, totalDebit, totalCredit, currency]
+      properties:
+        batchId:
+          type: string
+          format: uuid
+          description: Generated by Depreciation, never reused (DEP-BR-064).
+        runVersion:
+          type: integer
+        correctsBatchId:
+          type: string
+          format: uuid
+          description: The rejected batch whose lines this corrected batch carries (DEP-BR-055).
+        status:
+          type: string
+          enum: [BUILT, SENT, ACCEPTED, REJECTED]
+        lineCount:
+          type: integer
+          minimum: 1
+          maximum: 5000
+        totalDebit:
+          $ref: "#/components/schemas/Amount"
+        totalCredit:
+          $ref: "#/components/schemas/Amount"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        sentAt:
+          type: string
+          format: date-time
+        resultAt:
+          type: string
+          format: date-time
+        journalNumber:
+          type: string
+    PostingLine:
+      type: object
+      required: [lineNumber, account, costCentre, debitCredit, amount, lineType, lineText]
+      properties:
+        lineNumber:
+          type: integer
+          minimum: 1
+        account:
+          type: string
+        costCentre:
+          type: string
+        debitCredit:
+          $ref: "#/components/schemas/DebitCredit"
+        amount:
+          $ref: "#/components/schemas/Amount"
+        lineType:
+          $ref: "#/components/schemas/LineType"
+        lineText:
+          type: string
+          description: Such as `DEPR 2026-P05 MACH` or `DEPR CATCH-UP 2026-P02 OFFC` (DEP-BR-064).
+        rejectionReasonCodes:
+          type: array
+          items:
+            type: string
+    PostingBatch:
+      allOf:
+        - $ref: "#/components/schemas/PostingBatchSummary"
+        - type: object
+          required: [legalEntityId, fiscalPeriod, postingDate, sourceSystem, externalReference, lines]
+          properties:
+            legalEntityId:
+              $ref: "#/components/schemas/LegalEntityId"
+            fiscalPeriod:
+              $ref: "#/components/schemas/FiscalPeriod"
+            postingDate:
+              type: string
+              format: date
+              description: Last day of the period of the run (DEP-BR-063).
+            sourceSystem:
+              type: string
+              const: fixed-assets
+            externalReference:
+              type: string
+              description: Run identifier and version (DEP-BR-064).
+            lines:
+              type: array
+              items:
+                $ref: "#/components/schemas/PostingLine"
+    PostingLineAsset:
+      type: object
+      required: [assetId, amount]
+      properties:
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        amount:
+          $ref: "#/components/schemas/Amount"
+        originalPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+    PostingLineAssetPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/PostingLineAsset"
+    # ---------------------------------------------------------------- Inquiries
+    Balances:
+      type: object
+      description: Balances and movements by category and cost centre (DEP-BR-107).
+      required: [legalEntityId, fiscalPeriod, currency, rows]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        fiscalPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        rows:
+          type: array
+          items:
+            type: object
+            required: [categoryCode, costCentre, acquisitionCost, accumulatedDepreciation, netBookValue]
+            properties:
+              categoryCode:
+                $ref: "#/components/schemas/CategoryCode"
+              costCentre:
+                type: string
+              acquisitionCost:
+                $ref: "#/components/schemas/Amount"
+              accumulatedDepreciation:
+                $ref: "#/components/schemas/Amount"
+              netBookValue:
+                $ref: "#/components/schemas/Amount"
+              depreciation:
+                $ref: "#/components/schemas/Amount"
+              catchUp:
+                $ref: "#/components/schemas/Amount"
+              reversals:
+                $ref: "#/components/schemas/Amount"
+              derecognisedOnDisposal:
+                $ref: "#/components/schemas/Amount"
+              costAdjustments:
+                $ref: "#/components/schemas/Amount"
+    Reconciliation:
+      type: object
+      description: Reconciliation with the general ledger (DEP-BR-121).
+      required: [legalEntityId, fiscalPeriod, currency, accounts, batches, differenceCount]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        fiscalPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [account, costCentre, postedByBatches, recordedInDepreciation, difference]
+            properties:
+              account:
+                type: string
+              costCentre:
+                type: string
+              postedByBatches:
+                $ref: "#/components/schemas/Amount"
+              recordedInDepreciation:
+                $ref: "#/components/schemas/Amount"
+              difference:
+                $ref: "#/components/schemas/Amount"
+        batches:
+          type: array
+          items:
+            type: object
+            required: [batchId, statusInDepreciation, statusInLedger]
+            properties:
+              batchId:
+                type: string
+                format: uuid
+              statusInDepreciation:
+                type: string
+              statusInLedger:
+                type: string
+              journalNumber:
+                type: string
+        differenceCount:
+          type: integer
+          minimum: 0
+    # ---------------------------------------------------------------- Projections
+    ProjectionRequest:
+      type: object
+      description: A projection request (DEP-BR-108).
+      required: [legalEntityId, horizonYears, granularity]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        categoryCodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryCode"
+        costCentres:
+          type: array
+          items:
+            type: string
+        assetIds:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetId"
+        horizonYears:
+          type: integer
+          minimum: 1
+          maximum: 10
+        granularity:
+          $ref: "#/components/schemas/Granularity"
+    Projection:
+      allOf:
+        - $ref: "#/components/schemas/ProjectionRequest"
+        - type: object
+          required: [projectionId, state, stored, requestedBy, requestedAt]
+          properties:
+            projectionId:
+              type: string
+              format: uuid
+            state:
+              $ref: "#/components/schemas/ProjectionState"
+            stored:
+              type: boolean
+              description: False for a projection requested by an auditor, shown to its requester alone (DEP-AD-009).
+            requestedBy:
+              $ref: "#/components/schemas/UserId"
+            requestedAt:
+              type: string
+              format: date-time
+            basisPeriod:
+              $ref: "#/components/schemas/FiscalPeriod"
+              description: The period of the last posted run the projection starts after (data basis).
+            readyAt:
+              type: string
+              format: date-time
+            expiresAt:
+              type: string
+              format: date-time
+            currency:
+              $ref: "#/components/schemas/Currency"
+            totalsByFiscalYear:
+              type: array
+              items:
+                type: object
+                required: [fiscalYear, amount]
+                properties:
+                  fiscalYear:
+                    $ref: "#/components/schemas/FiscalYear"
+                  amount:
+                    $ref: "#/components/schemas/Amount"
+    ProjectionPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Projection"
+    ProjectionRow:
+      type: object
+      required: [assetId, categoryCode, state, amounts]
+      properties:
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        costCentre:
+          type: string
+        state:
+          $ref: "#/components/schemas/ProfileState"
+        suspended:
+          type: boolean
+          description: Shown with no projected depreciation (DEP-BR-086).
+        amounts:
+          type: array
+          items:
+            type: object
+            required: [amount]
+            properties:
+              fiscalYear:
+                $ref: "#/components/schemas/FiscalYear"
+              fiscalPeriod:
+                $ref: "#/components/schemas/FiscalPeriod"
+              amount:
+                $ref: "#/components/schemas/Amount"
+        netBookValueAtEnd:
+          $ref: "#/components/schemas/Amount"
+    ProjectionResultPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [currency, items, notProjected]
+          properties:
+            currency:
+              $ref: "#/components/schemas/Currency"
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/ProjectionRow"
+            notProjected:
+              type: array
+              description: Profiles `PENDING` and `HELD`, listed separately and not projected (DEP-BR-108).
+              items:
+                $ref: "#/components/schemas/ReportedProfile"
+    # ---------------------------------------------------------------- Audit trail
+    AuditRecord:
+      type: object
+      description: One audit record (DEP-BR-118).
+      required: [recordId, recordedAt, function, objectType, objectId, legalEntityId, correlationId]
+      properties:
+        recordId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        userId:
+          $ref: "#/components/schemas/UserId"
+        noticeId:
+          type: string
+          format: uuid
+          description: The notice that caused the change, when no user did.
+        function:
+          type: string
+          description: The function used, such as the operation identifier.
+        objectType:
+          $ref: "#/components/schemas/AuditObjectType"
+        objectId:
+          type: string
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        before:
+          type: object
+          additionalProperties: true
+        after:
+          type: object
+          additionalProperties: true
+        correlationId:
+          type: string
+    AuditRecordPage:
+      allOf:
+        - $ref: "#/components/schemas/PageInfo"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/AuditRecord"
+    # ---------------------------------------------------------------- Cut-over
+    MigratedCategoryParameters:
+      type: object
+      required: [legalEntityId, categoryCode, validFrom, method, residualValuePercentage, lowValueEligible]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        validFrom:
+          type: string
+          format: date
+        method:
+          $ref: "#/components/schemas/Method"
+        usefulLife:
+          type: integer
+          minimum: 1
+          maximum: 50
+        decliningBalanceRate:
+          $ref: "#/components/schemas/Percentage"
+        residualValuePercentage:
+          $ref: "#/components/schemas/Percentage"
+        lowValueEligible:
+          type: boolean
+    MigratedAccountMapping:
+      type: object
+      required: [legalEntityId, categoryCode, validFromPeriod, depreciationExpenseAccount, accumulatedDepreciationAccount, disposalClearingAccount]
+      properties:
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        validFromPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        depreciationExpenseAccount:
+          type: string
+        accumulatedDepreciationAccount:
+          type: string
+        disposalClearingAccount:
+          type: string
+    MigratedProfile:
+      type: object
+      description: A profile created by migration (DEP-BR-102).
+      required: [assetId, legalEntityId, categoryCode, costCentre, quantity, currency, acquisitionCost, inServiceDate, method, residualValue, plannedEndPeriod, switchedToStraightLine, accumulatedDepreciation, lastPostedPeriod, state, history]
+      properties:
+        assetId:
+          $ref: "#/components/schemas/AssetId"
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        description:
+          type: string
+          maxLength: 200
+        categoryCode:
+          $ref: "#/components/schemas/CategoryCode"
+        costCentre:
+          type: string
+        quantity:
+          type: integer
+          minimum: 0
+        currency:
+          $ref: "#/components/schemas/Currency"
+        acquisitionCost:
+          $ref: "#/components/schemas/Amount"
+        inServiceDate:
+          type: string
+          format: date
+        method:
+          $ref: "#/components/schemas/Method"
+        usefulLife:
+          type: integer
+          minimum: 1
+          maximum: 50
+        decliningBalanceRate:
+          $ref: "#/components/schemas/Percentage"
+        residualValue:
+          $ref: "#/components/schemas/Amount"
+          description: Recorded as set individually (DEP-BR-102).
+        residualValuePercentage:
+          $ref: "#/components/schemas/Percentage"
+        lowValueTreatment:
+          type: boolean
+        plannedEndPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+        switchedToStraightLine:
+          type: boolean
+        accumulatedDepreciation:
+          $ref: "#/components/schemas/Amount"
+        lastPostedPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+          description: The last period posted by the legacy system.
+        state:
+          $ref: "#/components/schemas/ProfileState"
+        history:
+          type: array
+          description: Period-by-period depreciation from `FA-DEPHIST` for the retention period (DEP-BR-119).
+          items:
+            type: object
+            required: [fiscalPeriod, amount]
+            properties:
+              fiscalPeriod:
+                $ref: "#/components/schemas/FiscalPeriod"
+              amount:
+                $ref: "#/components/schemas/Amount"
+    ImportResult:
+      type: object
+      required: [accepted, refused]
+      properties:
+        accepted:
+          type: integer
+          minimum: 0
+        refused:
+          type: array
+          items:
+            type: object
+            required: [index, reason]
+            properties:
+              index:
+                type: integer
+                minimum: 0
+                description: Position of the refused record in the request.
+              key:
+                type: string
+                description: Asset identifier, or legal entity and category, of the refused record.
+              reason:
+                type: string

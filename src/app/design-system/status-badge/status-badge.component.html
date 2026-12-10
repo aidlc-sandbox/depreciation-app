@@ -1,0 +1,14 @@
+<mat-chip disableRipple [class]="'ds-badge ds-badge-' + kind()" [class.ds-badge-small]="size() === 'small'">
+  @switch (kind()) {
+    @case ('in-progress') {
+      <span class="ds-badge-icon" aria-hidden="true">◔</span>
+    }
+    @case ('warning') {
+      <span class="ds-badge-icon" aria-hidden="true">▲</span>
+    }
+    @case ('error') {
+      <span class="ds-badge-icon" aria-hidden="true">✕</span>
+    }
+  }
+  {{ label() }}
+</mat-chip>

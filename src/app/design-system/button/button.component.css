@@ -1,0 +1,23 @@
+:host {
+  display: inline-block;
+}
+
+.ds-button-label:empty {
+  display: none;
+}
+
+.ds-button-progress,
+mat-icon {
+  margin-inline-end: var(--ds-space-2);
+}
+
+.ds-button-progress {
+  display: inline-block;
+  animation: ds-spin 1s linear infinite;
+}
+
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

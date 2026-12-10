@@ -1,0 +1,9 @@
+/dist
+/out-tsc
+/node_modules
+/coverage
+/.angular
+npm-debug.log
+.DS_Store
+# The typed clients' types, generated from the Contract copies (npm run client).
+/src/app/api

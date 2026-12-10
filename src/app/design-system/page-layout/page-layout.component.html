@@ -1,0 +1,38 @@
+<a class="ds-skip-link" href="#ds-main" (click)="skipToContent($event)" i18n="@@ds.pageLayout.skip">
+  Skip to content
+</a>
+<header>
+  <mat-toolbar class="ds-header">{{ application.title }}</mat-toolbar>
+</header>
+<nav class="ds-navigation" aria-label="Application" i18n-aria-label="@@ds.pageLayout.navigation">
+  <ul>
+    @for (link of application.navigation; track link.route) {
+      <li>
+        <a [routerLink]="link.route">{{ link.label }}</a>
+      </li>
+    }
+  </ul>
+</nav>
+<main id="ds-main" #main tabindex="-1">
+  @if (breadcrumbs().length > 0) {
+    <nav class="ds-breadcrumbs" aria-label="Breadcrumbs" i18n-aria-label="@@ds.pageLayout.breadcrumbs">
+      <ol>
+        @for (crumb of breadcrumbs(); track crumb.route) {
+          <li>
+            <a [routerLink]="crumb.route">{{ crumb.label }}</a>
+          </li>
+        }
+      </ol>
+    </nav>
+  }
+  @if (backLink()) {
+    <a class="ds-back-link" [routerLink]="backLink()" i18n="@@ds.pageLayout.back">Back</a>
+  }
+  <div class="ds-page-head">
+    <h1 #title tabindex="-1">{{ pageTitle() }}</h1>
+    <div class="ds-page-actions"><ng-content select="[slot=actions]" /></div>
+  </div>
+  <div class="ds-page-filters"><ng-content select="[slot=filters]" /></div>
+  <div class="ds-page-message" aria-live="polite"><ng-content select="[slot=message]" /></div>
+  <div class="ds-page-content"><ng-content select="[slot=content]" /></div>
+</main>

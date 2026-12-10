@@ -1,0 +1,62 @@
+/* Design system 2.3: the design tokens, light theme (section 2 of README.md). The single source
+   of every visual value: the application loads this file before anything else, and the static
+   kit imports it. Applications use the tokens by name and never by value (FDS-003). */
+:root {
+  --ds-color-background: #f4f6f8;
+  --ds-color-surface: #ffffff;
+  --ds-color-surface-subtle: #f9fafb;
+  --ds-color-text-primary: #1b1f24;
+  --ds-color-text-secondary: #4a525c;
+  --ds-color-text-disabled: #8a929b;
+  --ds-color-border: #d5dae0;
+  --ds-color-border-strong: #6b737d;
+  --ds-color-action-primary: #1f5fad;
+  --ds-color-action-primary-hover: #174a87;
+  --ds-color-on-action-primary: #ffffff;
+  --ds-color-action-danger: #b3261e;
+  --ds-color-action-danger-hover: #8e1e18;
+  --ds-color-focus-ring: #0b57d0;
+  --ds-color-feedback-error: #b3261e;
+  --ds-color-feedback-success: #1e6b34;
+  --ds-color-status-neutral-bg: #e8ebef;
+  --ds-color-status-neutral-text: #343a41;
+  --ds-color-status-in-progress-bg: #e3eefb;
+  --ds-color-status-in-progress-text: #174a87;
+  --ds-color-status-success-bg: #e4f3e8;
+  --ds-color-status-success-text: #1e6b34;
+  --ds-color-status-warning-bg: #fdf1dc;
+  --ds-color-status-warning-text: #7a4a00;
+  --ds-color-status-error-bg: #fbe7e6;
+  --ds-color-status-error-text: #9c1f17;
+
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 24px;
+  --ds-space-6: 32px;
+  --ds-space-7: 48px;
+  --ds-space-8: 64px;
+
+  --ds-font-family-base: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ds-font-family-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --ds-font-size-xs: 12px;
+  --ds-font-size-sm: 14px;
+  --ds-font-size-md: 16px;
+  --ds-font-size-lg: 20px;
+  --ds-font-size-xl: 24px;
+  --ds-font-size-2xl: 32px;
+  --ds-font-weight-regular: 400;
+  --ds-font-weight-medium: 500;
+  --ds-font-weight-bold: 700;
+  --ds-line-height-tight: 1.25;
+  --ds-line-height-base: 1.5;
+
+  --ds-radius-sm: 2px;
+  --ds-radius-md: 4px;
+  --ds-radius-lg: 8px;
+  --ds-elevation-0: none;
+  --ds-elevation-1: 0 1px 2px rgb(0 0 0 / 8%);
+  --ds-elevation-2: 0 4px 8px rgb(0 0 0 / 12%);
+  --ds-elevation-3: 0 16px 32px rgb(0 0 0 / 25%);
+}

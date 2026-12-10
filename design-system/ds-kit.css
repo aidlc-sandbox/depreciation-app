@@ -1,0 +1,438 @@
+/* Static kit of the design system 2.3: draws the ds- tags of an HTML mock without Angular, from
+   the inputs the design system documents (section 7 of README.md). Light theme only, at 1280
+   pixels. Loaded with ds-kit.js; a mock links neither, the renderer adds both. */
+@import url('tokens.css');
+
+html {
+  font-family: var(--ds-font-family-base);
+  font-size: var(--ds-font-size-md);
+  line-height: var(--ds-line-height-base);
+  color: var(--ds-color-text-primary);
+  background: var(--ds-color-background);
+}
+body {
+  margin: 0;
+}
+ds-page-layout,
+ds-button,
+ds-form-field,
+ds-table,
+ds-status-badge,
+ds-dialog {
+  box-sizing: border-box;
+}
+
+/* Mock states: an element with data-when shows only in the states it names. */
+[data-when]:not(.ds-kit-on) {
+  display: none !important;
+}
+
+/* ds-page-layout */
+ds-page-layout {
+  display: block;
+  min-height: 100vh;
+}
+.ds-kit-header {
+  background: var(--ds-color-surface);
+  border-bottom: 1px solid var(--ds-color-border);
+  padding: var(--ds-space-3) var(--ds-space-7);
+  font-weight: var(--ds-font-weight-medium);
+}
+.ds-kit-main {
+  padding: var(--ds-space-5) var(--ds-space-7) var(--ds-space-7);
+}
+.ds-kit-crumbs {
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-color-action-primary);
+}
+.ds-kit-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ds-space-4);
+  margin-bottom: var(--ds-space-4);
+}
+.ds-kit-head h1 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--ds-font-size-2xl);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-tight);
+}
+[slot='actions'] {
+  display: flex;
+  gap: var(--ds-space-2);
+}
+[slot='filters'] {
+  display: flex;
+  gap: var(--ds-space-4);
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+[slot='filters'] ds-form-field {
+  width: 240px;
+}
+[slot='message'] {
+  display: block;
+}
+[slot='message'] > [role] {
+  display: block;
+  margin: var(--ds-space-2) 0 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-left: 4px solid;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+}
+[slot='message'] > [role='status'] {
+  color: var(--ds-color-feedback-success);
+}
+[slot='message'] > [role='alert'] {
+  color: var(--ds-color-feedback-error);
+}
+[slot='content'] {
+  display: block;
+}
+[slot='content'] > section {
+  background: var(--ds-color-surface);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-elevation-1);
+  padding: var(--ds-space-5);
+  margin-top: var(--ds-space-6);
+}
+[slot='content'] > section:first-child {
+  margin-top: var(--ds-space-4);
+}
+section > h2 {
+  margin: 0 0 var(--ds-space-4);
+  font-size: var(--ds-font-size-lg);
+  line-height: var(--ds-line-height-tight);
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+}
+section > h2 > ds-button {
+  margin-left: auto;
+  font-size: var(--ds-font-size-md);
+}
+dl {
+  display: grid;
+  grid-template-columns: 160px 1fr 160px 1fr;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  margin: 0;
+}
+dt {
+  color: var(--ds-color-text-secondary);
+  font-weight: var(--ds-font-weight-medium);
+}
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ds-button */
+ds-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  height: 36px;
+  padding: 0 var(--ds-space-4);
+  border-radius: var(--ds-radius-md);
+  border: 1px solid var(--ds-color-border-strong);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-action-primary);
+  font-weight: var(--ds-font-weight-medium);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+ds-button[variant='primary'] {
+  background: var(--ds-color-action-primary);
+  border-color: var(--ds-color-action-primary);
+  color: var(--ds-color-on-action-primary);
+}
+ds-button[variant='danger'] {
+  background: var(--ds-color-action-danger);
+  border-color: var(--ds-color-action-danger);
+  color: var(--ds-color-on-action-primary);
+}
+ds-button[disabled] {
+  background: var(--ds-color-status-neutral-bg);
+  border-color: var(--ds-color-border);
+  color: var(--ds-color-text-disabled);
+}
+ds-button[data-focus] {
+  outline: 3px solid var(--ds-color-focus-ring);
+  outline-offset: 2px;
+}
+ds-button[data-tooltip] {
+  position: relative;
+}
+ds-button[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: 44px;
+  right: 0;
+  width: 260px;
+  white-space: normal;
+  background: var(--ds-color-text-primary);
+  color: var(--ds-color-surface);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-regular);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  z-index: 2;
+}
+.ds-kit-glyph {
+  font-size: var(--ds-font-size-md);
+}
+
+/* ds-status-badge */
+ds-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  padding: 0 var(--ds-space-2);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-medium);
+  line-height: 22px;
+  background: var(--ds-color-status-neutral-bg);
+  color: var(--ds-color-status-neutral-text);
+}
+ds-status-badge::after {
+  content: attr(label);
+}
+ds-status-badge[kind='in-progress'] {
+  background: var(--ds-color-status-in-progress-bg);
+  color: var(--ds-color-status-in-progress-text);
+}
+ds-status-badge[kind='in-progress']::before {
+  content: '◔';
+}
+ds-status-badge[kind='success'] {
+  background: var(--ds-color-status-success-bg);
+  color: var(--ds-color-status-success-text);
+}
+ds-status-badge[kind='warning'] {
+  background: var(--ds-color-status-warning-bg);
+  color: var(--ds-color-status-warning-text);
+}
+ds-status-badge[kind='warning']::before {
+  content: '▲';
+}
+ds-status-badge[kind='error'] {
+  background: var(--ds-color-status-error-bg);
+  color: var(--ds-color-status-error-text);
+}
+ds-status-badge[kind='error']::before {
+  content: '✕';
+}
+ds-status-badge[size='small'] {
+  line-height: 18px;
+}
+
+/* ds-form-field */
+ds-form-field {
+  display: block;
+  margin-bottom: var(--ds-space-4);
+}
+.ds-kit-label {
+  display: block;
+  font-weight: var(--ds-font-weight-medium);
+  margin-bottom: var(--ds-space-1);
+}
+.ds-kit-control {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 36px;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 1px solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+}
+.ds-kit-control > .ds-kit-value {
+  flex: 1;
+}
+ds-form-field[type='amount'] .ds-kit-value,
+ds-form-field[type='number'] .ds-kit-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+ds-form-field[type='textarea'] .ds-kit-control {
+  min-height: 96px;
+  align-items: flex-start;
+}
+ds-form-field[readonly] .ds-kit-control {
+  border-color: transparent;
+  background: transparent;
+  padding-left: 0;
+}
+ds-form-field[data-focus] .ds-kit-control {
+  outline: 3px solid var(--ds-color-focus-ring);
+  outline-offset: 2px;
+}
+ds-form-field[data-error] .ds-kit-control {
+  border-color: var(--ds-color-feedback-error);
+}
+.ds-kit-suffix {
+  color: var(--ds-color-text-secondary);
+}
+.ds-kit-hint,
+.ds-kit-error {
+  display: block;
+  margin-top: var(--ds-space-1);
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-color-text-secondary);
+}
+.ds-kit-error {
+  color: var(--ds-color-feedback-error);
+}
+
+/* ds-table: rows are a plain table inside the tag; th and td carry data-type */
+ds-table {
+  display: block;
+  background: var(--ds-color-surface);
+  border-radius: var(--ds-radius-lg);
+}
+[slot='content'] > ds-table {
+  margin-top: var(--ds-space-4);
+  box-shadow: var(--ds-elevation-1);
+}
+.ds-kit-caption {
+  display: block;
+  padding: var(--ds-space-3);
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-color-text-secondary);
+}
+ds-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ds-font-size-sm);
+}
+ds-table th {
+  text-align: left;
+  background: var(--ds-color-surface-subtle);
+  font-weight: var(--ds-font-weight-medium);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-color-border);
+}
+ds-table th[aria-sort='ascending']::after {
+  content: ' ↑';
+}
+ds-table th[aria-sort='descending']::after {
+  content: ' ↓';
+}
+ds-table td {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-color-border);
+}
+ds-table [data-type='amount'],
+ds-table [data-type='number'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+ds-table tfoot td,
+ds-table tfoot th {
+  font-weight: var(--ds-font-weight-bold);
+}
+ds-table a,
+ds-table [data-type='link'] {
+  color: var(--ds-color-action-primary);
+  text-decoration: underline;
+}
+.ds-kit-table-state {
+  padding: var(--ds-space-5);
+  color: var(--ds-color-text-secondary);
+}
+.ds-kit-skeleton td::before {
+  content: '';
+  display: block;
+  height: 12px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-color-status-neutral-bg);
+}
+.ds-kit-table-error p {
+  margin: 0 0 var(--ds-space-2);
+}
+.ds-kit-table-error p:first-child {
+  color: var(--ds-color-feedback-error);
+  font-weight: var(--ds-font-weight-bold);
+}
+.ds-kit-paginator {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-color-text-secondary);
+}
+
+/* ds-dialog: drawn open, over a scrim */
+ds-dialog {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(27 31 36 / 45%);
+  z-index: 5;
+}
+.ds-kit-dialog {
+  width: 520px;
+  padding: var(--ds-space-5);
+  background: var(--ds-color-surface);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-elevation-3);
+}
+.ds-kit-dialog h2 {
+  margin: 0 0 var(--ds-space-3);
+  font-size: var(--ds-font-size-xl);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-tight);
+}
+.ds-kit-dialog > p {
+  margin: 0 0 var(--ds-space-4);
+}
+.ds-kit-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-5);
+}
+
+/* What the kit cannot draw: an unknown ds- tag. */
+.ds-kit-unknown {
+  display: block;
+  outline: 3px dashed var(--ds-color-feedback-error);
+}
+.ds-kit-unknown::before {
+  content: 'unknown tag ' attr(data-ds-kit-tag);
+  color: var(--ds-color-feedback-error);
+  font-size: var(--ds-font-size-sm);
+}
+
+/* The state bar, for a person opening the mock; hidden when rendering (?render). */
+.ds-kit-bar {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--ds-space-3);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ds-color-text-primary);
+  color: var(--ds-color-surface);
+  font-size: var(--ds-font-size-sm);
+  z-index: 10;
+}
+.ds-kit-bar a {
+  color: var(--ds-color-surface);
+  opacity: 0.7;
+}
+.ds-kit-bar a[aria-current] {
+  opacity: 1;
+  font-weight: var(--ds-font-weight-bold);
+}
+html.ds-kit-render .ds-kit-bar {
+  display: none;
+}

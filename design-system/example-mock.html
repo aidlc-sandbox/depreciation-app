@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Example mock of a design proposal: one screen, written with the ds- tags and their inputs
+     only, plain HTML for text structure, no script and no style attribute. The static kit draws
+     it (README.md, section 7). The journal batch and its figures are invented. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Journal batch JB-2026-0412 (mock)</title>
+    <meta name="application-title" content="General Ledger · Journals" />
+    <meta name="mock-states" content="ready confirm-post posting posted refused return entries-loading entries-error" />
+  </head>
+  <body>
+    <ds-page-layout pageTitle="Journal batch JB-2026-0412" breadcrumbs="Journal batches › JB-2026-0412" backLink="/batches">
+      <div slot="actions">
+        <ds-button variant="secondary" data-when="ready confirm-post posting refused return entries-loading entries-error">Return batch</ds-button>
+        <ds-button variant="danger" data-when="ready confirm-post posting refused return">Post journal entries</ds-button>
+        <ds-button variant="danger" disabled data-when="entries-loading entries-error" data-tooltip="The entries must load before the batch can be posted">Post journal entries</ds-button>
+      </div>
+
+      <div slot="message">
+        <p role="status" data-when="posted">Batch posted: 1,240 entries in period 3 of 2026.</p>
+        <p role="alert" data-when="refused">Posting refused: period 3 of 2026 was closed on 2 Apr 2026 at 09:12.</p>
+      </div>
+
+      <div slot="content">
+        <section>
+          <h2>Summary</h2>
+          <dl>
+            <dt>State</dt>
+            <dd>
+              <ds-status-badge kind="in-progress" label="Pending approval" data-when="ready confirm-post posting refused return entries-loading entries-error"></ds-status-badge>
+              <ds-status-badge kind="success" label="Posted" data-when="posted"></ds-status-badge>
+            </dd>
+            <dt>Legal entity</dt>
+            <dd>LE01</dd>
+            <dt>Period</dt>
+            <dd>2026-03</dd>
+            <dt>Entries</dt>
+            <dd>1,240</dd>
+            <dt>Prepared by</dt>
+            <dd>A. Rossi</dd>
+            <dt>Total debit</dt>
+            <dd>48,215.30 EUR</dd>
+          </dl>
+        </section>
+
+        <section>
+          <h2>Entries</h2>
+          <ds-table caption="Entries of JB-2026-0412" totalItems="1240" data-when="ready confirm-post posting posted refused return">
+            <table>
+              <thead>
+                <tr><th>Entry</th><th aria-sort="ascending">Account</th><th>State</th><th data-type="date">Date</th><th data-type="amount">Debit EUR</th><th data-type="amount">Credit EUR</th></tr>
+              </thead>
+              <tbody>
+                <tr><td data-type="link">JE-0001</td><td>6110 Depreciation expense</td><td><ds-status-badge size="small" kind="success" label="Balanced"></ds-status-badge></td><td data-type="date">31/03/2026</td><td data-type="amount">18,240.00</td><td data-type="amount">0.00</td></tr>
+                <tr><td data-type="link">JE-0002</td><td>2810 Accumulated depreciation</td><td><ds-status-badge size="small" kind="success" label="Balanced"></ds-status-badge></td><td data-type="date">31/03/2026</td><td data-type="amount">0.00</td><td data-type="amount">18,240.00</td></tr>
+                <tr><td data-type="link">JE-0003</td><td>6120 Vehicle expense</td><td><ds-status-badge size="small" kind="warning" label="Cost centre missing"></ds-status-badge></td><td data-type="date">31/03/2026</td><td data-type="amount">14,856.06</td><td data-type="amount">0.00</td></tr>
+              </tbody>
+              <tfoot>
+                <tr><th>Total</th><td></td><td></td><td></td><td data-type="amount">48,215.30</td><td data-type="amount">48,215.30</td></tr>
+              </tfoot>
+            </table>
+          </ds-table>
+          <ds-table caption="Entries of JB-2026-0412" loading data-when="entries-loading">
+            <table>
+              <thead>
+                <tr><th>Entry</th><th>Account</th><th>State</th><th data-type="date">Date</th><th data-type="amount">Debit EUR</th><th data-type="amount">Credit EUR</th></tr>
+              </thead>
+            </table>
+          </ds-table>
+          <ds-table caption="Entries of JB-2026-0412" error="The ledger service did not answer" data-when="entries-error"></ds-table>
+        </section>
+      </div>
+    </ds-page-layout>
+
+    <ds-dialog title="Post journal entries" kind="confirmation" message="Post 1,240 entries, total 48,215.30 EUR, period 3 of 2026, legal entity LE01? Posting cannot be undone here." confirmLabel="Post journal entries" confirmVariant="danger" data-when="confirm-post"></ds-dialog>
+    <ds-dialog title="Post journal entries" kind="confirmation" message="Post 1,240 entries, total 48,215.30 EUR, period 3 of 2026, legal entity LE01? Posting cannot be undone here." confirmLabel="Post journal entries" confirmVariant="danger" processing data-when="posting"></ds-dialog>
+    <ds-dialog title="Return batch to the accountant" kind="form" confirmLabel="Return batch" data-when="return">
+      <ds-form-field label="Reason" type="select" required options="Wrong period, Missing cost centre, Other">Missing cost centre</ds-form-field>
+      <ds-form-field label="Comment for the accountant" type="textarea" required hint="Say what to check or correct. At most 1,000 characters." data-error="Enter the comment for the accountant." data-focus></ds-form-field>
+    </ds-dialog>
+  </body>
+</html>

@@ -1,0 +1,1085 @@
+# docs/contracts/depreciation-service/asyncapi.yaml: the events depreciation-service publishes and consumes.
+asyncapi: 3.0.0
+info:
+  title: Depreciation Service events
+  version: 1.0.0
+  description: >-
+    The domain events Depreciation publishes as facts on its three topics (DEP-18.3, DEP-BR-111,
+    DEP-BR-112; DEP-AD-006), the posting command it sends to Ledger Postings (DEP-AD-005), and
+    the events it consumes from the Asset Register (DEP-AD-003), the Fiscal Calendar
+    (DEP-AD-004) and Ledger Postings (DEP-AD-005). Every message value is the envelope of the
+    integration Standard, with the event body in `payload` (INT-010); the message key is the
+    identifier of the aggregate (INT-013). Amounts are decimal strings with two decimals next
+    to a `currency` field, as in the REST Contract (DEP-AD-010).
+defaultContentType: application/json
+channels:
+  # ---------------------------------------------------------------- Published by Depreciation
+  profileEvents:
+    address: depreciation.profile-events.v1
+    description: Facts about depreciation profiles, keyed by asset identifier (DEP-AD-006).
+    messages:
+      DepreciationProfileCreated:
+        $ref: "#/components/messages/DepreciationProfileCreated"
+      DepreciationProfileStateChanged:
+        $ref: "#/components/messages/DepreciationProfileStateChanged"
+      DepreciationEstimateChanged:
+        $ref: "#/components/messages/DepreciationEstimateChanged"
+      DepreciationSuspended:
+        $ref: "#/components/messages/DepreciationSuspended"
+      DepreciationResumed:
+        $ref: "#/components/messages/DepreciationResumed"
+      AssetFullyDepreciated:
+        $ref: "#/components/messages/AssetFullyDepreciated"
+      DisposalDepreciationCompleted:
+        $ref: "#/components/messages/DisposalDepreciationCompleted"
+  runEvents:
+    address: depreciation.run-events.v1
+    description: Facts about depreciation runs, keyed by run identifier (DEP-AD-006).
+    messages:
+      DepreciationRunCalculated:
+        $ref: "#/components/messages/DepreciationRunCalculated"
+      DepreciationRunReleased:
+        $ref: "#/components/messages/DepreciationRunReleased"
+      DepreciationRunPosted:
+        $ref: "#/components/messages/DepreciationRunPosted"
+      DepreciationRunRejected:
+        $ref: "#/components/messages/DepreciationRunRejected"
+  categoryEvents:
+    address: depreciation.category-events.v1
+    description: Facts about category parameters and account mappings, keyed by legal entity and category code, as `LE01.MACH` (DEP-AD-006).
+    messages:
+      CategoryParametersApproved:
+        $ref: "#/components/messages/CategoryParametersApproved"
+      AccountMappingApproved:
+        $ref: "#/components/messages/AccountMappingApproved"
+  # ---------------------------------------------------------------- Command sent to Ledger Postings
+  postingRequests:
+    address: ledger.posting-requests.v1
+    description: Command topic owned by Ledger Postings (`ledger-postings` CAP-1, INT-009); Depreciation sends its posting batches here.
+    messages:
+      PostingBatchRequested:
+        $ref: "#/components/messages/PostingBatchRequested"
+  # ---------------------------------------------------------------- Consumed by Depreciation
+  assetEvents:
+    address: assets.asset-events.v1
+    description: Asset event stream of the Asset Register, keyed by `assetId` (`asset-register` CAP-8).
+    messages:
+      AssetCapitalised:
+        $ref: "#/components/messages/AssetCapitalised"
+      AssetCostAdjusted:
+        $ref: "#/components/messages/AssetCostAdjusted"
+      AssetTakenOutOfUse:
+        $ref: "#/components/messages/AssetTakenOutOfUse"
+      AssetReturnedToUse:
+        $ref: "#/components/messages/AssetReturnedToUse"
+      AssetDisposed:
+        $ref: "#/components/messages/AssetDisposed"
+      AssetTransferred:
+        $ref: "#/components/messages/AssetTransferred"
+  periodEvents:
+    address: calendar.period-events.v1
+    description: Period status changes of the Fiscal Calendar (`fiscal-calendar` CAP-4).
+    messages:
+      FiscalPeriodStatusChanged:
+        $ref: "#/components/messages/FiscalPeriodStatusChanged"
+  postingResults:
+    address: ledger.posting-results.v1
+    description: Outcomes of posting batches published by Ledger Postings (`ledger-postings` CAP-5).
+    messages:
+      PostingBatchAccepted:
+        $ref: "#/components/messages/PostingBatchAccepted"
+      PostingBatchRejected:
+        $ref: "#/components/messages/PostingBatchRejected"
+operations:
+  # ---------------------------------------------------------------- Published facts
+  publishDepreciationProfileCreated:
+    action: send
+    channel:
+      $ref: "#/channels/profileEvents"
+    messages:
+      - $ref: "#/channels/profileEvents/messages/DepreciationProfileCreated"
+    summary: A profile is created on capitalisation or by a transfer between legal entities (DEP-BR-006, DEP-BR-083, DEP-BR-111).
+  publishDepreciationProfileStateChanged:
+    action: send
+    channel:
+      $ref: "#/channels/profileEvents"
+    messages:
+      - $ref: "#/channels/profileEvents/messages/DepreciationProfileStateChanged"
+    summary: The state of a profile changes, except to `SUSPENDED`, to `CLOSED` and from `SUSPENDED` (DEP-BR-014, DEP-BR-111).
+  publishDepreciationEstimateChanged:
+    action: send
+    channel:
+      $ref: "#/channels/profileEvents"
+    messages:
+      - $ref: "#/channels/profileEvents/messages/DepreciationEstimateChanged"
+    summary: An approved change in estimate is applied to a profile, once per profile (DEP-BR-072, DEP-BR-074, DEP-BR-111).
+  publishDepreciationSuspended:
+    action: send
+    channel:
+      $ref: "#/channels/profileEvents"
+    messages:
+      - $ref: "#/channels/profileEvents/messages/DepreciationSuspended"
+    summary: A profile is suspended after its asset is taken out of use (DEP-BR-084, DEP-BR-111).
+  publishDepreciationResumed:
+    action: send
+    channel:
+      $ref: "#/channels/profileEvents"
+    messages:
+      - $ref: "#/channels/profileEvents/messages/DepreciationResumed"
+    summary: A suspended profile becomes active again after its asset returns to use (DEP-BR-087, DEP-BR-111).
+  publishAssetFullyDepreciated:
+    action: send
+    channel:
+      $ref: "#/channels/profileEvents"
+    messages:
+      - $ref: "#/channels/profileEvents/messages/AssetFullyDepreciated"
+    summary: A profile becomes fully depreciated at the posting of a run (DEP-BR-054, DEP-BR-100, DEP-BR-111).
+  publishDisposalDepreciationCompleted:
+    action: send
+    channel:
+      $ref: "#/channels/profileEvents"
+    messages:
+      - $ref: "#/channels/profileEvents/messages/DisposalDepreciationCompleted"
+    summary: The run containing a full or partial disposal is posted (DEP-BR-091, DEP-BR-092, DEP-BR-094, DEP-BR-111).
+  publishDepreciationRunCalculated:
+    action: send
+    channel:
+      $ref: "#/channels/runEvents"
+    messages:
+      - $ref: "#/channels/runEvents/messages/DepreciationRunCalculated"
+    summary: A run version is calculated (DEP-BR-044, DEP-BR-052, DEP-BR-111).
+  publishDepreciationRunReleased:
+    action: send
+    channel:
+      $ref: "#/channels/runEvents"
+    messages:
+      - $ref: "#/channels/runEvents/messages/DepreciationRunReleased"
+    summary: A run is released by a supervisor (DEP-BR-050, DEP-BR-111).
+  publishDepreciationRunPosted:
+    action: send
+    channel:
+      $ref: "#/channels/runEvents"
+    messages:
+      - $ref: "#/channels/runEvents/messages/DepreciationRunPosted"
+    summary: Every batch of a run has been accepted by the general ledger (DEP-BR-054, DEP-BR-111).
+  publishDepreciationRunRejected:
+    action: send
+    channel:
+      $ref: "#/channels/runEvents"
+    messages:
+      - $ref: "#/channels/runEvents/messages/DepreciationRunRejected"
+    summary: A batch of a run is rejected by the general ledger (DEP-BR-055, DEP-BR-111).
+  publishCategoryParametersApproved:
+    action: send
+    channel:
+      $ref: "#/channels/categoryEvents"
+    messages:
+      - $ref: "#/channels/categoryEvents/messages/CategoryParametersApproved"
+    summary: A version of category parameters is approved (DEP-BR-033, DEP-BR-111).
+  publishAccountMappingApproved:
+    action: send
+    channel:
+      $ref: "#/channels/categoryEvents"
+    messages:
+      - $ref: "#/channels/categoryEvents/messages/AccountMappingApproved"
+    summary: A version of the account mapping is approved (DEP-BR-058, DEP-BR-059, DEP-BR-111).
+  # ---------------------------------------------------------------- Command sent
+  requestPostingBatch:
+    action: send
+    channel:
+      $ref: "#/channels/postingRequests"
+    messages:
+      - $ref: "#/channels/postingRequests/messages/PostingBatchRequested"
+    summary: >-
+      On release of a run, or on submission of corrected batches, one command per posting batch,
+      balanced, of at most 5,000 summarised lines (DEP-BR-054, DEP-BR-055, DEP-BR-060,
+      DEP-BR-061, DEP-BR-062, DEP-BR-063, DEP-BR-064, DEP-BR-065, DEP-BR-066). Booked once per
+      `batchId` (`ledger-postings` CAP-3).
+  # ---------------------------------------------------------------- Consumed
+  onAssetCapitalised:
+    action: receive
+    channel:
+      $ref: "#/channels/assetEvents"
+    messages:
+      - $ref: "#/channels/assetEvents/messages/AssetCapitalised"
+    summary: >-
+      Create profile (DEP-18.2): one profile per asset, a second capitalisation recorded as an
+      exception, parameters from the category version valid at the in-service date, low-value
+      treatment decided (DEP-BR-005, DEP-BR-006, DEP-BR-007, DEP-BR-008, DEP-BR-035,
+      DEP-BR-097, DEP-BR-098, DEP-BR-101, DEP-BR-103, DEP-BR-114).
+  onAssetCostAdjusted:
+    action: receive
+    channel:
+      $ref: "#/channels/assetEvents"
+    messages:
+      - $ref: "#/channels/assetEvents/messages/AssetCostAdjusted"
+    summary: Apply cost adjustment (DEP-18.2) from its effective period by a new segment (DEP-BR-075, DEP-BR-076, DEP-BR-077, DEP-BR-078, DEP-BR-079, DEP-BR-080, DEP-BR-114).
+  onAssetTakenOutOfUse:
+    action: receive
+    channel:
+      $ref: "#/channels/assetEvents"
+    messages:
+      - $ref: "#/channels/assetEvents/messages/AssetTakenOutOfUse"
+    summary: Suspend depreciation (DEP-18.2) from the period after the out-of-use date; reverse posted periods of a late notice (DEP-BR-084, DEP-BR-085, DEP-BR-088, DEP-BR-114).
+  onAssetReturnedToUse:
+    action: receive
+    channel:
+      $ref: "#/channels/assetEvents"
+    messages:
+      - $ref: "#/channels/assetEvents/messages/AssetReturnedToUse"
+    summary: Resume depreciation (DEP-18.2) in the period after the return-to-use date (DEP-BR-087, DEP-BR-114).
+  onAssetDisposed:
+    action: receive
+    channel:
+      $ref: "#/channels/assetEvents"
+    messages:
+      - $ref: "#/channels/assetEvents/messages/AssetDisposed"
+    summary: Record disposal (DEP-18.2), full or partial, late or not (DEP-BR-083, DEP-BR-089, DEP-BR-090, DEP-BR-091, DEP-BR-092, DEP-BR-093, DEP-BR-094, DEP-BR-095, DEP-BR-096, DEP-BR-114).
+  onAssetTransferred:
+    action: receive
+    channel:
+      $ref: "#/channels/assetEvents"
+    messages:
+      - $ref: "#/channels/assetEvents/messages/AssetTransferred"
+    summary: Record transfer (DEP-18.2) within the legal entity; the cost centre valid on the last day of a period applies (DEP-BR-081, DEP-BR-082, DEP-BR-114).
+  onFiscalPeriodStatusChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/periodEvents"
+    messages:
+      - $ref: "#/channels/periodEvents/messages/FiscalPeriodStatusChanged"
+    summary: Record period status (DEP-18.2) in the read model of the fiscal calendar; a closed period stops its run before posting (DEP-BR-038, DEP-BR-039, DEP-BR-055).
+  onPostingBatchAccepted:
+    action: receive
+    channel:
+      $ref: "#/channels/postingResults"
+    messages:
+      - $ref: "#/channels/postingResults/messages/PostingBatchAccepted"
+    summary: Record posting result (DEP-18.2); when every batch of the run is accepted, the run is posted and its effects applied (DEP-BR-054).
+  onPostingBatchRejected:
+    action: receive
+    channel:
+      $ref: "#/channels/postingResults"
+    messages:
+      - $ref: "#/channels/postingResults/messages/PostingBatchRejected"
+    summary: Record posting result (DEP-18.2); the run becomes `REJECTED` with the reasons per line (DEP-BR-055).
+components:
+  messageBindings:
+    assetKey:
+      kafka:
+        key:
+          type: string
+          description: Asset identifier (INT-013).
+          pattern: "^FA-[0-9]{8}$"
+    runKey:
+      kafka:
+        key:
+          type: string
+          format: uuid
+          description: Run identifier (INT-013).
+    categoryKey:
+      kafka:
+        key:
+          type: string
+          description: Legal entity and category code, as `LE01.MACH` (INT-013).
+    batchKey:
+      kafka:
+        key:
+          type: string
+          format: uuid
+          description: Batch identifier.
+    periodKey:
+      kafka:
+        key:
+          type: string
+          description: Legal entity identifier, as the Fiscal Calendar keys its topic.
+  schemas:
+    Envelope:
+      type: object
+      description: The event envelope of INT-010; no other top-level field.
+      required: [eventId, type, version, correlationId, occurredAt, source, payload]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        type:
+          type: string
+        version:
+          type: integer
+          const: 1
+        correlationId:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+        payload:
+          type: object
+    Amount:
+      type: string
+      description: Decimal with two decimals, for example `1357.15`.
+      pattern: "^-?[0-9]{1,15}\\.[0-9]{2}$"
+    Percentage:
+      type: string
+      pattern: "^[0-9]{1,3}(\\.[0-9]{1,2})?$"
+    Currency:
+      type: string
+      pattern: "^[A-Z]{3}$"
+    FiscalPeriod:
+      type: string
+      description: Fiscal period written `YYYY-Pnn`.
+      pattern: "^[0-9]{4}-P(0[1-9]|1[0-3])$"
+    AssetId:
+      type: string
+      pattern: "^FA-[0-9]{8}$"
+    LegalEntityId:
+      type: string
+      pattern: "^LE[0-9]{2}$"
+    ProfileState:
+      type: string
+      enum: [PENDING, ACTIVE, SUSPENDED, HELD, FULLY_DEPRECIATED, NOT_DEPRECIATED, CLOSED]
+    Method:
+      type: string
+      enum: [SL, DB, NONE]
+    EstimateValues:
+      type: object
+      properties:
+        usefulLife:
+          type: integer
+        residualValue:
+          $ref: "#/components/schemas/Amount"
+        method:
+          $ref: "#/components/schemas/Method"
+        decliningBalanceRate:
+          $ref: "#/components/schemas/Percentage"
+        plannedEndPeriod:
+          $ref: "#/components/schemas/FiscalPeriod"
+    RunHeader:
+      type: object
+      required: [runId, version, legalEntityId, fiscalYear, period]
+      properties:
+        runId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        legalEntityId:
+          $ref: "#/components/schemas/LegalEntityId"
+        fiscalYear:
+          type: integer
+        period:
+          type: integer
+          minimum: 1
+          maximum: 12
+  messages:
+    # ---------------------------------------------------------------- Published facts
+    DepreciationProfileCreated:
+      name: DepreciationProfileCreated
+      title: A profile is created
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [assetId, legalEntityId, categoryCode, method, residualValue, residualValueSetIndividually, depreciableBase, inServicePeriod, lowValueTreatment, state, currency]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  categoryCode:
+                    type: string
+                  method:
+                    $ref: "#/components/schemas/Method"
+                  usefulLife:
+                    type: integer
+                  decliningBalanceRate:
+                    $ref: "#/components/schemas/Percentage"
+                  residualValue:
+                    $ref: "#/components/schemas/Amount"
+                  residualValueSetIndividually:
+                    type: boolean
+                  depreciableBase:
+                    $ref: "#/components/schemas/Amount"
+                  inServicePeriod:
+                    $ref: "#/components/schemas/FiscalPeriod"
+                  plannedEndPeriod:
+                    $ref: "#/components/schemas/FiscalPeriod"
+                  lowValueTreatment:
+                    type: boolean
+                  state:
+                    $ref: "#/components/schemas/ProfileState"
+                  currency:
+                    $ref: "#/components/schemas/Currency"
+    DepreciationProfileStateChanged:
+      name: DepreciationProfileStateChanged
+      title: The state of a profile changes
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [assetId, legalEntityId, oldState, newState, effectivePeriod]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  oldState:
+                    $ref: "#/components/schemas/ProfileState"
+                  newState:
+                    $ref: "#/components/schemas/ProfileState"
+                  effectivePeriod:
+                    $ref: "#/components/schemas/FiscalPeriod"
+                  reason:
+                    type: string
+    DepreciationEstimateChanged:
+      name: DepreciationEstimateChanged
+      title: A change in estimate is applied to a profile
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [changeId, assetId, legalEntityId, effectivePeriod, before, after, approvedAt]
+                properties:
+                  changeId:
+                    type: string
+                    format: uuid
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  effectivePeriod:
+                    $ref: "#/components/schemas/FiscalPeriod"
+                  before:
+                    $ref: "#/components/schemas/EstimateValues"
+                  after:
+                    $ref: "#/components/schemas/EstimateValues"
+                  currency:
+                    $ref: "#/components/schemas/Currency"
+                  approvedAt:
+                    type: string
+                    format: date-time
+    DepreciationSuspended:
+      name: DepreciationSuspended
+      title: A profile is suspended
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [assetId, legalEntityId, outOfUseDate, firstSuspendedPeriod]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  outOfUseDate:
+                    type: string
+                    format: date
+                  firstSuspendedPeriod:
+                    $ref: "#/components/schemas/FiscalPeriod"
+                  reason:
+                    type: string
+    DepreciationResumed:
+      name: DepreciationResumed
+      title: A suspended profile becomes active again
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [assetId, legalEntityId, returnToUseDate, resumptionPeriod]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  returnToUseDate:
+                    type: string
+                    format: date
+                  resumptionPeriod:
+                    $ref: "#/components/schemas/FiscalPeriod"
+    AssetFullyDepreciated:
+      name: AssetFullyDepreciated
+      title: A profile becomes fully depreciated
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [assetId, legalEntityId, period, accumulatedDepreciation, netBookValue, currency]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  period:
+                    $ref: "#/components/schemas/FiscalPeriod"
+                  accumulatedDepreciation:
+                    $ref: "#/components/schemas/Amount"
+                  netBookValue:
+                    $ref: "#/components/schemas/Amount"
+                  currency:
+                    $ref: "#/components/schemas/Currency"
+    DisposalDepreciationCompleted:
+      name: DisposalDepreciationCompleted
+      title: The run containing a disposal is posted
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [assetId, legalEntityId, disposalType, disposalDate, period, finalDepreciation, derecognisedAccumulatedDepreciation, remainingCost, remainingAccumulatedDepreciation, disposedNetBookValue, currency]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  disposalType:
+                    type: string
+                    enum: [FULL, PARTIAL]
+                  disposalDate:
+                    type: string
+                    format: date
+                  period:
+                    $ref: "#/components/schemas/FiscalPeriod"
+                  finalDepreciation:
+                    $ref: "#/components/schemas/Amount"
+                  derecognisedAccumulatedDepreciation:
+                    $ref: "#/components/schemas/Amount"
+                  remainingCost:
+                    $ref: "#/components/schemas/Amount"
+                  remainingAccumulatedDepreciation:
+                    $ref: "#/components/schemas/Amount"
+                  disposedNetBookValue:
+                    $ref: "#/components/schemas/Amount"
+                    description: Net book value of the disposed part.
+                  currency:
+                    $ref: "#/components/schemas/Currency"
+    DepreciationRunCalculated:
+      name: DepreciationRunCalculated
+      title: A run version is calculated
+      bindings:
+        $ref: "#/components/messageBindings/runKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                allOf:
+                  - $ref: "#/components/schemas/RunHeader"
+                  - type: object
+                    required: [profilesDepreciated, totalDepreciation, totalCatchUp, exceptionCount, currency]
+                    properties:
+                      profilesDepreciated:
+                        type: integer
+                      totalDepreciation:
+                        $ref: "#/components/schemas/Amount"
+                      totalCatchUp:
+                        $ref: "#/components/schemas/Amount"
+                      exceptionCount:
+                        type: integer
+                      currency:
+                        $ref: "#/components/schemas/Currency"
+    DepreciationRunReleased:
+      name: DepreciationRunReleased
+      title: A run is released
+      bindings:
+        $ref: "#/components/messageBindings/runKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                allOf:
+                  - $ref: "#/components/schemas/RunHeader"
+                  - type: object
+                    required: [releasedBy, releasedAt, batchIds]
+                    properties:
+                      releasedBy:
+                        type: string
+                        description: User identifier of the releasing user, never a name (SEC-009).
+                      releasedAt:
+                        type: string
+                        format: date-time
+                      batchIds:
+                        type: array
+                        items:
+                          type: string
+                          format: uuid
+    DepreciationRunPosted:
+      name: DepreciationRunPosted
+      title: Every batch of a run has been accepted
+      bindings:
+        $ref: "#/components/messageBindings/runKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                allOf:
+                  - $ref: "#/components/schemas/RunHeader"
+                  - type: object
+                    required: [totalDepreciation, currency, batches, postedAt]
+                    properties:
+                      totalDepreciation:
+                        $ref: "#/components/schemas/Amount"
+                      currency:
+                        $ref: "#/components/schemas/Currency"
+                      batches:
+                        type: array
+                        items:
+                          type: object
+                          required: [batchId, journalNumber]
+                          properties:
+                            batchId:
+                              type: string
+                              format: uuid
+                            journalNumber:
+                              type: string
+                      postedAt:
+                        type: string
+                        format: date-time
+    DepreciationRunRejected:
+      name: DepreciationRunRejected
+      title: A batch of a run is rejected
+      bindings:
+        $ref: "#/components/messageBindings/runKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                allOf:
+                  - $ref: "#/components/schemas/RunHeader"
+                  - type: object
+                    required: [batchId, lineReasons]
+                    properties:
+                      batchId:
+                        type: string
+                        format: uuid
+                      lineReasons:
+                        type: array
+                        description: Reason codes per rejected line.
+                        items:
+                          type: object
+                          required: [lineNumber, reasonCodes]
+                          properties:
+                            lineNumber:
+                              type: integer
+                            reasonCodes:
+                              type: array
+                              items:
+                                type: string
+    CategoryParametersApproved:
+      name: CategoryParametersApproved
+      title: A version of category parameters is approved
+      bindings:
+        $ref: "#/components/messageBindings/categoryKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [legalEntityId, categoryCode, version, validFrom, method, residualValuePercentage, lowValueEligible]
+                properties:
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  categoryCode:
+                    type: string
+                  version:
+                    type: integer
+                  validFrom:
+                    type: string
+                    format: date
+                  method:
+                    $ref: "#/components/schemas/Method"
+                  usefulLife:
+                    type: integer
+                  decliningBalanceRate:
+                    $ref: "#/components/schemas/Percentage"
+                  residualValuePercentage:
+                    $ref: "#/components/schemas/Percentage"
+                  lowValueEligible:
+                    type: boolean
+    AccountMappingApproved:
+      name: AccountMappingApproved
+      title: A version of the account mapping is approved
+      bindings:
+        $ref: "#/components/messageBindings/categoryKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [legalEntityId, categoryCode, version, validFromPeriod, depreciationExpenseAccount, accumulatedDepreciationAccount, disposalClearingAccount]
+                properties:
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  categoryCode:
+                    type: string
+                  version:
+                    type: integer
+                  validFromPeriod:
+                    $ref: "#/components/schemas/FiscalPeriod"
+                  depreciationExpenseAccount:
+                    type: string
+                  accumulatedDepreciationAccount:
+                    type: string
+                  disposalClearingAccount:
+                    type: string
+    # ---------------------------------------------------------------- Command sent
+    PostingBatchRequested:
+      name: PostingBatchRequested
+      title: Book a posting batch
+      bindings:
+        $ref: "#/components/messageBindings/batchKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                # Assumption Q3. The fields of PostingBatchRequested here, and of every consumed message below, follow the capabilities of ledger-postings, asset-register and fiscal-calendar; their published integration specifications are not in the Reference material this Run may read, so Code checks every field name against them (INT-016) and keeps the meaning stated here.
+                required: [batchId, legalEntityId, fiscalYear, period, postingDate, sourceSystem, currency, lines]
+                properties:
+                  batchId:
+                    type: string
+                    format: uuid
+                    description: Generated by Depreciation, recorded before sending, never reused (DEP-BR-064, DEP-BR-055).
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  fiscalYear:
+                    type: integer
+                  period:
+                    type: integer
+                    minimum: 1
+                    maximum: 12
+                  postingDate:
+                    type: string
+                    format: date
+                    description: Last day of the period of the run (DEP-BR-063).
+                  sourceSystem:
+                    type: string
+                    const: fixed-assets
+                  currency:
+                    $ref: "#/components/schemas/Currency"
+                  lines:
+                    type: array
+                    minItems: 2
+                    maxItems: 5000
+                    items:
+                      type: object
+                      required: [lineNumber, account, costCentre, debitCredit, amount, lineText, externalReference]
+                      properties:
+                        lineNumber:
+                          type: integer
+                        account:
+                          type: string
+                        costCentre:
+                          type: string
+                        debitCredit:
+                          type: string
+                          enum: [DEBIT, CREDIT]
+                        amount:
+                          $ref: "#/components/schemas/Amount"
+                        lineText:
+                          type: string
+                          description: "`DEPR <period> <category>`, `DEPR CATCH-UP <original period> <category>`, `DEPR REVERSAL <original period> <category>` or `DISP <period> <asset identifier>` (DEP-BR-064)."
+                        externalReference:
+                          type: string
+                          description: Run identifier and version (DEP-BR-064).
+    # ---------------------------------------------------------------- Consumed
+    AssetCapitalised:
+      name: AssetCapitalised
+      title: An asset is capitalised
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                description: Asset capitalised notice of DEP-19.1.
+                required: [assetId, legalEntityId, categoryCode, acquisitionCost, currency, inServiceDate, costCentre, quantity]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  description:
+                    type: string
+                  categoryCode:
+                    type: string
+                  acquisitionCost:
+                    $ref: "#/components/schemas/Amount"
+                  currency:
+                    $ref: "#/components/schemas/Currency"
+                  acquisitionDate:
+                    type: string
+                    format: date
+                  inServiceDate:
+                    type: string
+                    format: date
+                  costCentre:
+                    type: string
+                  location:
+                    type: string
+                  quantity:
+                    type: integer
+    AssetCostAdjusted:
+      name: AssetCostAdjusted
+      title: The acquisition cost of an asset is adjusted
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                description: Asset cost adjusted notice of DEP-19.1, positive or negative.
+                required: [assetId, legalEntityId, adjustmentAmount, currency, effectiveDate, reason]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  adjustmentAmount:
+                    $ref: "#/components/schemas/Amount"
+                  currency:
+                    $ref: "#/components/schemas/Currency"
+                  effectiveDate:
+                    type: string
+                    format: date
+                  reason:
+                    type: string
+    AssetTakenOutOfUse:
+      name: AssetTakenOutOfUse
+      title: An asset is taken out of use
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                description: Asset taken out of use notice of DEP-19.1.
+                required: [assetId, legalEntityId, outOfUseDate, reason]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  outOfUseDate:
+                    type: string
+                    format: date
+                  reason:
+                    type: string
+    AssetReturnedToUse:
+      name: AssetReturnedToUse
+      title: An asset is returned to use
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                description: Asset returned to use notice of DEP-19.1.
+                required: [assetId, legalEntityId, returnToUseDate]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  returnToUseDate:
+                    type: string
+                    format: date
+    AssetDisposed:
+      name: AssetDisposed
+      title: An asset is disposed of, fully or partially
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                description: Asset disposed notice of DEP-19.1 (DEP-BR-089).
+                required: [assetId, legalEntityId, disposalDate, disposalType, disposedQuantity, disposedCost, currency]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  disposalDate:
+                    type: string
+                    format: date
+                  disposalType:
+                    type: string
+                    enum: [FULL, PARTIAL]
+                  disposedQuantity:
+                    type: integer
+                  disposedCost:
+                    $ref: "#/components/schemas/Amount"
+                  currency:
+                    $ref: "#/components/schemas/Currency"
+    AssetTransferred:
+      name: AssetTransferred
+      title: An asset is transferred within its legal entity
+      bindings:
+        $ref: "#/components/messageBindings/assetKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                description: Asset transferred notice of DEP-19.1.
+                required: [assetId, legalEntityId, effectiveDate]
+                properties:
+                  assetId:
+                    $ref: "#/components/schemas/AssetId"
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  costCentre:
+                    type: string
+                    description: The new cost centre.
+                  location:
+                    type: string
+                    description: The new location.
+                  effectiveDate:
+                    type: string
+                    format: date
+    FiscalPeriodStatusChanged:
+      name: FiscalPeriodStatusChanged
+      title: The status of a fiscal period changes
+      bindings:
+        $ref: "#/components/messageBindings/periodKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [legalEntityId, fiscalYear, period, status]
+                properties:
+                  legalEntityId:
+                    $ref: "#/components/schemas/LegalEntityId"
+                  fiscalYear:
+                    type: integer
+                  period:
+                    type: integer
+                    minimum: 1
+                    maximum: 13
+                  previousStatus:
+                    type: string
+                    enum: [OPEN, CLOSING, CLOSED]
+                  status:
+                    type: string
+                    enum: [OPEN, CLOSING, CLOSED]
+    PostingBatchAccepted:
+      name: PostingBatchAccepted
+      title: A posting batch is booked
+      bindings:
+        $ref: "#/components/messageBindings/batchKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [batchId, journalNumber]
+                properties:
+                  batchId:
+                    type: string
+                    format: uuid
+                  sourceSystem:
+                    type: string
+                  journalNumber:
+                    type: string
+    PostingBatchRejected:
+      name: PostingBatchRejected
+      title: A posting batch is rejected as a whole
+      bindings:
+        $ref: "#/components/messageBindings/batchKey"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [batchId, lineReasons]
+                properties:
+                  batchId:
+                    type: string
+                    format: uuid
+                  sourceSystem:
+                    type: string
+                  lineReasons:
+                    type: array
+                    items:
+                      type: object
+                      required: [lineNumber, reasonCodes]
+                      properties:
+                        lineNumber:
+                          type: integer
+                        reasonCodes:
+                          type: array
+                          items:
+                            type: string

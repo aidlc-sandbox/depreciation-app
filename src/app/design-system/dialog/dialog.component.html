@@ -1,0 +1,22 @@
+<h2 mat-dialog-title>{{ data.options.title }}</h2>
+<mat-dialog-content>
+  @if (data.options.message) {
+    <p id="ds-dialog-message">{{ data.options.message }}</p>
+  }
+  @if (data.options.content) {
+    <ng-container [ngTemplateOutlet]="data.options.content" />
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <ds-button class="ds-dialog-cancel" [disabled]="data.ref.processing()" (clicked)="data.ref.cancel()">
+    {{ data.options.cancelLabel }}
+  </ds-button>
+  <ds-button
+    class="ds-dialog-confirm"
+    [variant]="data.options.confirmVariant"
+    [loading]="data.ref.processing()"
+    (clicked)="data.ref.confirm()"
+  >
+    {{ data.options.confirmLabel }}
+  </ds-button>
+</mat-dialog-actions>
