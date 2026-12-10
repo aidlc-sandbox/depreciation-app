@@ -16,7 +16,7 @@ export const appConfig: ApplicationConfig = {
       provide: DS_APPLICATION,
       useValue: {
         title: $localize`:@@app.title:Depreciation app`,
-        navigation: [{ label: $localize`:@@app.navigation.newExample:New example`, route: '/examples/new' }],
+        navigation: [{ label: $localize`:@@app.navigation.fiscalPeriods:Fiscal periods`, route: '/fiscal-periods' }],
       },
     },
   ],
