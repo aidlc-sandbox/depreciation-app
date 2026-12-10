@@ -1,0 +1,183 @@
+<ds-page-layout pageTitle="Category parameters" i18n-pageTitle="@@categoryParameters.title" [breadcrumbs]="breadcrumbs">
+  <div slot="actions">
+    @if (canPropose()) {
+      <ds-button variant="primary" (clicked)="openProposal()" i18n="@@categoryParameters.propose">
+        Propose version
+      </ds-button>
+    }
+  </div>
+
+  <form slot="filters" [formGroup]="filterForm" (ngSubmit)="apply()">
+    <ds-form-field
+      label="Legal entity"
+      i18n-label="@@categoryParameters.filter.legalEntity"
+      type="select"
+      required
+      [options]="options()"
+      [control]="filterForm.controls.legalEntityId"
+    />
+    <ds-form-field
+      label="Category"
+      i18n-label="@@categoryParameters.filter.category"
+      hint="Category code, such as MACH."
+      i18n-hint="@@categoryParameters.filter.categoryHint"
+      [control]="filterForm.controls.categoryCode"
+    />
+    <ds-form-field
+      label="State"
+      i18n-label="@@categoryParameters.filter.state"
+      type="select"
+      [options]="stateOptions"
+      [control]="filterForm.controls.versionState"
+    />
+    <ds-button type="submit" i18n="@@categoryParameters.filter.apply">Apply filters</ds-button>
+    @if (showClear()) {
+      <ds-button (clicked)="clear()" i18n="@@categoryParameters.filter.clear">Clear filters</ds-button>
+    }
+  </form>
+
+  <div slot="message">
+    @if (proposed(); as message) {
+      <p role="status">{{ message }}</p>
+    } @else if (ready()) {
+      <p role="status" i18n="@@categoryParameters.count">
+        {total(), plural, =1 {1 version} other {{{ total() }} versions}} of the category parameters of
+        {{ criteria()?.legalEntityId }}.
+      </p>
+    }
+    @if (refused()) {
+      <p role="alert" i18n="@@categoryParameters.refused">
+        Category parameters of {{ criteria()?.legalEntityId }} cannot be shown: you are not authorised for this legal
+        entity.
+      </p>
+    }
+    @if (noLegalEntity()) {
+      <p role="alert" i18n="@@categoryParameters.noLegalEntity">
+        No legal entity is available to you, so no version can be shown.
+      </p>
+    }
+    @if (proposeFailure(); as title) {
+      <p role="alert">{{ title }}</p>
+    }
+  </div>
+
+  <div slot="content">
+    @if (criteria(); as chosen) {
+      <section>
+        <h2 i18n="@@categoryParameters.section">Versions per category</h2>
+        @if (refused()) {
+          <p i18n="@@categoryParameters.refusedHelp">
+            No version of {{ chosen.legalEntityId }} is shown. Choose one of your legal entities and apply the filters
+            again.
+          </p>
+        } @else {
+          <p i18n="@@categoryParameters.help">
+            A version is valid from its valid-from date until the day before the valid-from date of the next approved
+            version. An approved version is never changed or deleted.
+          </p>
+          <ds-table
+            [caption]="caption()"
+            [columns]="columns"
+            [rows]="rows()"
+            [totalItems]="total()"
+            [pageSize]="criteria()?.size ?? 50"
+            [loading]="loading()"
+            [error]="failure()"
+            [emptyMessage]="emptyMessage()"
+            (retry)="retry()"
+            (rowActivated)="open($event)"
+            (pageChange)="changePage($event)"
+          />
+        }
+      </section>
+    }
+  </div>
+</ds-page-layout>
+
+<ng-template #proposalFields>
+  <form [formGroup]="proposeForm">
+    <p role="status" aria-live="polite">
+      @if (errorCount() > 0) {
+        <span i18n="@@categoryParameters.propose.errors">
+          {errorCount(), plural, =1 {1 error to correct.} other {{{ errorCount() }} errors to correct.}}
+        </span>
+      }
+    </p>
+    @if (proposeFailure(); as title) {
+      <p role="alert">{{ title }}</p>
+    }
+    <ds-form-field
+      label="Category"
+      i18n-label="@@categoryParameters.propose.category"
+      required
+      hint="Category code of the Asset Register, such as MACH."
+      i18n-hint="@@categoryParameters.propose.categoryHint"
+      [control]="proposeForm.controls.categoryCode"
+    />
+    <ds-form-field
+      label="Valid from"
+      i18n-label="@@categoryParameters.propose.validFrom"
+      type="date"
+      required
+      hint="Not before the start of the earliest open period."
+      i18n-hint="@@categoryParameters.propose.validFromHint"
+      [control]="proposeForm.controls.validFrom"
+    />
+    <ds-form-field
+      label="Method"
+      i18n-label="@@categoryParameters.propose.method"
+      type="select"
+      required
+      [options]="methodOptions"
+      [control]="proposeForm.controls.method"
+    />
+    <ds-form-field
+      label="Useful life (years)"
+      i18n-label="@@categoryParameters.propose.life"
+      type="number"
+      [min]="1"
+      [max]="50"
+      hint="Whole years from 1 to 50, for SL and DB."
+      i18n-hint="@@categoryParameters.propose.lifeHint"
+      [control]="proposeForm.controls.usefulLife"
+    />
+    <ds-form-field
+      label="Declining-balance rate (%)"
+      i18n-label="@@categoryParameters.propose.rate"
+      type="number"
+      [min]="0"
+      [max]="100"
+      hint="Required for DB; leave empty for SL and NONE."
+      i18n-hint="@@categoryParameters.propose.rateHint"
+      [control]="proposeForm.controls.decliningBalanceRate"
+    />
+    <ds-form-field
+      label="Residual value (%)"
+      i18n-label="@@categoryParameters.propose.residual"
+      type="number"
+      required
+      [min]="0"
+      [max]="50"
+      hint="From 0 to 50, up to two decimals."
+      i18n-hint="@@categoryParameters.propose.residualHint"
+      [control]="proposeForm.controls.residualValuePercentage"
+    />
+    <ds-form-field
+      label="Low-value eligibility"
+      i18n-label="@@categoryParameters.propose.lowValue"
+      type="select"
+      required
+      [options]="lowValueOptions"
+      [control]="proposeForm.controls.lowValueEligible"
+    />
+    <ds-form-field
+      label="Reason for the proposal"
+      i18n-label="@@categoryParameters.propose.reason"
+      type="textarea"
+      required
+      hint="At most 500 characters."
+      i18n-hint="@@categoryParameters.propose.reasonHint"
+      [control]="proposeForm.controls.reason"
+    />
+  </form>
+</ng-template>

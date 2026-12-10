@@ -53,6 +53,18 @@ An application created by provisioning starts without the `example` feature and 
 (`rename.ts --without-example`), with the copies of the Contracts it consumes. The example stays
 in the Devkit as the pattern to follow.
 
+## What the application takes from the user's session
+
+There is no authentication service yet (see below), so `src/app/core/` declares what the screens need to
+know about the user as injection tokens, which whatever authenticates the user will provide:
+
+| Token | Holds |
+| --- | --- |
+| `LEGAL_ENTITIES` (`core/legal-entities.ts`) | the legal entities of the user's token (DEP-BR-002) |
+| `CURRENT_USER` (`core/current-user.ts`) | the user's identifier and roles; screens hide the controls a role may not use (DEP-BR-001, DEP-BR-003, DEP-BR-004), the service still enforces them |
+| `LOCAL_TIME_ZONE` (`core/time-zone.ts`) | the time zone times are shown in; unset, it is the browser's (DEP-BR-123). Tests set it to be independent of the runner |
+| `DEPRECIATION_SERVICE_URL` (`core/service-url.ts`) | where the depreciation-service API is served from |
+
 ## Not in this build (sandbox)
 
 Static analysis (DEL-008), dependency vulnerability scanning (SEC-012), the container image
