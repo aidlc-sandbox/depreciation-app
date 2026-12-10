@@ -1,0 +1,160 @@
+<ds-page-layout pageTitle="Account mapping" i18n-pageTitle="@@accountMapping.title" [breadcrumbs]="breadcrumbs">
+  <div slot="actions">
+    @if (canPropose()) {
+      <ds-button variant="primary" (clicked)="openProposal()" i18n="@@accountMapping.propose">
+        Propose version
+      </ds-button>
+    }
+  </div>
+
+  <form slot="filters" [formGroup]="filterForm" (ngSubmit)="apply()">
+    <ds-form-field
+      label="Legal entity"
+      i18n-label="@@accountMapping.filter.legalEntity"
+      type="select"
+      required
+      [options]="options()"
+      [control]="filterForm.controls.legalEntityId"
+    />
+    <ds-form-field
+      label="Category"
+      i18n-label="@@accountMapping.filter.category"
+      hint="Category code, such as MACH."
+      i18n-hint="@@accountMapping.filter.categoryHint"
+      [control]="filterForm.controls.categoryCode"
+    />
+    <ds-form-field
+      label="State"
+      i18n-label="@@accountMapping.filter.state"
+      type="select"
+      [options]="stateOptions"
+      [control]="filterForm.controls.versionState"
+    />
+    <ds-button type="submit" i18n="@@accountMapping.filter.apply">Apply filters</ds-button>
+    @if (showClear()) {
+      <ds-button (clicked)="clear()" i18n="@@accountMapping.filter.clear">Clear filters</ds-button>
+    }
+  </form>
+
+  <div slot="message">
+    @if (proposed(); as message) {
+      <p role="status">{{ message }}</p>
+    } @else if (ready()) {
+      <p role="status" i18n="@@accountMapping.count">
+        {total(), plural, =1 {1 version} other {{{ total() }} versions}} of the account mapping of
+        {{ criteria()?.legalEntityId }}.
+      </p>
+    }
+    @if (refused()) {
+      <p role="alert" i18n="@@accountMapping.refused">
+        The account mapping of {{ criteria()?.legalEntityId }} cannot be shown: you are not authorised for this legal
+        entity.
+      </p>
+    }
+    @if (noLegalEntity()) {
+      <p role="alert" i18n="@@accountMapping.noLegalEntity">
+        No legal entity is available to you, so no version can be shown.
+      </p>
+    }
+    @if (proposeFailure(); as title) {
+      <p role="alert">{{ title }}</p>
+    }
+  </div>
+
+  <div slot="content">
+    @if (criteria(); as chosen) {
+      <section>
+        <h2 i18n="@@accountMapping.section">Versions per depreciated category</h2>
+        @if (refused()) {
+          <p i18n="@@accountMapping.refusedHelp">
+            No version of {{ chosen.legalEntityId }} is shown. Choose one of your legal entities and apply the filters
+            again.
+          </p>
+        } @else {
+          <p i18n="@@accountMapping.help">
+            Each account was confirmed by the general ledger as valid and postable on the date shown. Times are shown in
+            your local time ({{ offset }}). Select a version to see its reasons and, as a supervisor, to approve or
+            reject it.
+          </p>
+          <ds-table
+            [caption]="caption()"
+            [columns]="columns"
+            [rows]="rows()"
+            [totalItems]="total()"
+            [pageSize]="criteria()?.size ?? 50"
+            [loading]="loading()"
+            [error]="failure()"
+            [emptyMessage]="emptyMessage()"
+            (retry)="retry()"
+            (rowActivated)="open($event)"
+            (pageChange)="changePage($event)"
+          />
+        }
+      </section>
+    }
+  </div>
+</ds-page-layout>
+
+<ng-template #proposalFields>
+  <form [formGroup]="proposeForm">
+    <p role="status" aria-live="polite">
+      @if (errorCount() > 0) {
+        <span i18n="@@accountMapping.propose.errors">
+          {errorCount(), plural, =1 {1 error to correct.} other {{{ errorCount() }} errors to correct.}}
+        </span>
+      }
+    </p>
+    @if (proposeFailure(); as title) {
+      <p role="alert">{{ title }}</p>
+    }
+    <ds-form-field
+      label="Category"
+      i18n-label="@@accountMapping.propose.category"
+      required
+      hint="Depreciated category of the Asset Register, such as MACH."
+      i18n-hint="@@accountMapping.propose.categoryHint"
+      [control]="proposeForm.controls.categoryCode"
+    />
+    <ds-form-field
+      label="Valid from period"
+      i18n-label="@@accountMapping.propose.period"
+      required
+      hint="Fiscal period written year, P and two digits, such as 2024-P08."
+      i18n-hint="@@accountMapping.propose.periodHint"
+      [control]="proposeForm.controls.validFromPeriod"
+    />
+    <ds-form-field
+      label="Depreciation expense account"
+      i18n-label="@@accountMapping.propose.expense"
+      required
+      hint="Debited with the depreciation of the period."
+      i18n-hint="@@accountMapping.propose.expenseHint"
+      [control]="proposeForm.controls.depreciationExpenseAccount"
+    />
+    <ds-form-field
+      label="Accumulated depreciation account"
+      i18n-label="@@accountMapping.propose.accumulated"
+      required
+      hint="Credited with the depreciation of the period."
+      i18n-hint="@@accountMapping.propose.accumulatedHint"
+      [control]="proposeForm.controls.accumulatedDepreciationAccount"
+    />
+    <ds-form-field
+      label="Disposal clearing account"
+      i18n-label="@@accountMapping.propose.clearing"
+      required
+      hint="Credited with the accumulated depreciation derecognised on disposal."
+      i18n-hint="@@accountMapping.propose.clearingHint"
+      [control]="proposeForm.controls.disposalClearingAccount"
+    />
+    <ds-form-field
+      label="Reason for the proposal"
+      i18n-label="@@accountMapping.propose.reason"
+      type="textarea"
+      required
+      hint="At most 500 characters."
+      i18n-hint="@@accountMapping.propose.reasonHint"
+      [control]="proposeForm.controls.reason"
+    />
+  </form>
+</ng-template>

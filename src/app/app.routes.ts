@@ -11,4 +11,9 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/category-parameters/category-parameters.routes').then((m) => m.CATEGORY_PARAMETERS_ROUTES),
   },
+  {
+    path: 'account-mapping',
+    loadChildren: () =>
+      import('./features/account-mapping/account-mapping.routes').then((m) => m.ACCOUNT_MAPPING_ROUTES),
+  },
 ];
