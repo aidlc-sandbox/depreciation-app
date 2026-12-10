@@ -1,0 +1,119 @@
+<ds-page-layout pageTitle="Audit trail" i18n-pageTitle="@@auditTrail.title" [breadcrumbs]="breadcrumbs">
+  <form slot="filters" [formGroup]="filterForm" (ngSubmit)="apply()">
+    <ds-form-field
+      label="Legal entity"
+      i18n-label="@@auditTrail.filter.legalEntity"
+      type="select"
+      required
+      [options]="options()"
+      [control]="filterForm.controls.legalEntityId"
+    />
+    <ds-form-field
+      label="Object type"
+      i18n-label="@@auditTrail.filter.objectType"
+      type="select"
+      [options]="objectTypeOptions"
+      [control]="filterForm.controls.objectType"
+    />
+    <ds-form-field
+      label="Object"
+      i18n-label="@@auditTrail.filter.object"
+      hint="Identifier of the object, such as a version identifier."
+      i18n-hint="@@auditTrail.filter.objectHint"
+      [control]="filterForm.controls.objectId"
+    />
+    <ds-form-field
+      label="User"
+      i18n-label="@@auditTrail.filter.user"
+      hint="Identifier of the user."
+      i18n-hint="@@auditTrail.filter.userHint"
+      [control]="filterForm.controls.userId"
+    />
+    <ds-form-field
+      label="Function"
+      i18n-label="@@auditTrail.filter.function"
+      hint="Operation used, such as approveCategoryParameters."
+      i18n-hint="@@auditTrail.filter.functionHint"
+      [control]="filterForm.controls.function"
+    />
+    <ds-form-field
+      label="From date"
+      i18n-label="@@auditTrail.filter.from"
+      type="date"
+      hint="Your local time, from the start of the day."
+      i18n-hint="@@auditTrail.filter.fromHint"
+      [control]="filterForm.controls.from"
+    />
+    <ds-form-field
+      label="To date"
+      i18n-label="@@auditTrail.filter.to"
+      type="date"
+      hint="Your local time, to the end of the day."
+      i18n-hint="@@auditTrail.filter.toHint"
+      [control]="filterForm.controls.to"
+    />
+    <ds-button type="submit" i18n="@@auditTrail.filter.apply">Apply filters</ds-button>
+    @if (showClear()) {
+      <ds-button (clicked)="clear()" i18n="@@auditTrail.filter.clear">Clear filters</ds-button>
+    }
+  </form>
+
+  <div slot="message">
+    @if (ready()) {
+      @if (filtered()) {
+        <p role="status" i18n="@@auditTrail.count.filtered">
+          {total(), plural, =1 {1 audit record} other {{{ total() }} audit records}} of {{ criteria()?.legalEntityId }}
+          {total(), plural, =1 {matches} other {match}} all the filters.
+        </p>
+      } @else {
+        <p role="status" i18n="@@auditTrail.count">
+          {total(), plural, =1 {1 audit record} other {{{ total() }} audit records}} of {{ criteria()?.legalEntityId }},
+          latest first.
+        </p>
+      }
+    }
+    @if (refused()) {
+      <p role="alert" i18n="@@auditTrail.refused">
+        The audit trail of {{ criteria()?.legalEntityId }} cannot be shown: you are not authorised for this legal
+        entity.
+      </p>
+    }
+    @if (noLegalEntity()) {
+      <p role="alert" i18n="@@auditTrail.noLegalEntity">
+        No legal entity is available to you, so no audit record can be shown.
+      </p>
+    }
+  </div>
+
+  <div slot="content">
+    @if (criteria(); as chosen) {
+      <section>
+        <h2 i18n="@@auditTrail.section">Recorded changes</h2>
+        @if (refused()) {
+          <p i18n="@@auditTrail.refusedHelp">
+            No record of {{ chosen.legalEntityId }} is shown. Choose one of your legal entities and apply the filters
+            again.
+          </p>
+        } @else {
+          <p i18n="@@auditTrail.help">
+            Every change is recorded with its before and after values, the user, the function used and the time, shown
+            in your local time ({{ offset }}). Records cannot be changed or deleted, and a proposal refused by a
+            validation leaves no record.
+          </p>
+          <ds-table
+            [caption]="caption()"
+            [columns]="columns"
+            [rows]="rows()"
+            [totalItems]="total()"
+            [pageSize]="chosen.size"
+            [loading]="loading()"
+            [error]="failure()"
+            [emptyMessage]="emptyMessage()"
+            (retry)="retry()"
+            (pageChange)="changePage($event)"
+          />
+        }
+      </section>
+    }
+  </div>
+</ds-page-layout>
