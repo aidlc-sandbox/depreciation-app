@@ -1,0 +1,71 @@
+<ds-page-layout pageTitle="Fiscal periods" i18n-pageTitle="@@fiscalPeriods.title" [breadcrumbs]="breadcrumbs">
+  <form slot="filters" [formGroup]="form" (ngSubmit)="apply()">
+    <ds-form-field
+      label="Legal entity"
+      i18n-label="@@fiscalPeriods.filter.legalEntity"
+      type="select"
+      required
+      [options]="options()"
+      [control]="form.controls.legalEntityId"
+    />
+    <ds-form-field
+      label="Fiscal year"
+      i18n-label="@@fiscalPeriods.filter.fiscalYear"
+      type="number"
+      required
+      [min]="1900"
+      [max]="9999"
+      hint="Four-digit fiscal year, such as 2024."
+      i18n-hint="@@fiscalPeriods.filter.fiscalYearHint"
+      [control]="form.controls.fiscalYear"
+    />
+    <ds-button type="submit" i18n="@@fiscalPeriods.filter.apply">Apply filters</ds-button>
+  </form>
+
+  <div slot="message">
+    @if (ready()) {
+      <p role="status" i18n="@@fiscalPeriods.count">
+        {count(), plural, =1 {1 fiscal period} other {{{ count() }} fiscal periods}} of
+        {{ criteria()?.legalEntityId }} for fiscal year {{ criteria()?.fiscalYear }}.
+      </p>
+    }
+    @if (refused()) {
+      <p role="alert" i18n="@@fiscalPeriods.refused">
+        Fiscal periods of {{ criteria()?.legalEntityId }} cannot be shown: you are not authorised for this legal entity.
+      </p>
+    }
+    @if (noLegalEntity()) {
+      <p role="alert" i18n="@@fiscalPeriods.noLegalEntity">
+        No legal entity is available to you, so no fiscal period can be shown.
+      </p>
+    }
+  </div>
+
+  <div slot="content">
+    @if (criteria(); as chosen) {
+      <section>
+        <h2 i18n="@@fiscalPeriods.section">Periods of fiscal year {{ chosen.fiscalYear }}</h2>
+        @if (refused()) {
+          <p i18n="@@fiscalPeriods.refusedHelp">
+            No period of {{ chosen.legalEntityId }} is shown. Choose one of your legal entities and apply the filters
+            again.
+          </p>
+        } @else {
+          <p i18n="@@fiscalPeriods.help">
+            Dates and status are set by General Accounting. This screen only shows them; a period in closing still
+            accepts postings, a closed period accepts none.
+          </p>
+          <ds-table
+            [caption]="caption()"
+            [columns]="columns"
+            [rows]="rows()"
+            [loading]="loading()"
+            [error]="failure()"
+            [emptyMessage]="emptyMessage()"
+            (retry)="retry()"
+          />
+        }
+      </section>
+    }
+  </div>
+</ds-page-layout>
