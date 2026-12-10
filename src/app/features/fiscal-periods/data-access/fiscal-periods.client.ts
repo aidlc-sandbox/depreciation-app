@@ -1,16 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { type Observable, catchError, throwError } from 'rxjs';
 
 import { toProblemError } from '../../../core/problem';
+import { DEPRECIATION_SERVICE_URL } from '../../../core/service-url';
 import type { components, operations } from '../../../api/depreciation-service.api';
 
-export type FiscalPeriodStatus = components['schemas']['FiscalPeriodStatus'];
+export { DEPRECIATION_SERVICE_URL };
 
-/** Where the depreciation-service API is served from: a reverse proxy path, or a full URL. */
-export const DEPRECIATION_SERVICE_URL = new InjectionToken<string>('DEPRECIATION_SERVICE_URL', {
-  factory: () => '/api/depreciation-service',
-});
+export type FiscalPeriodStatus = components['schemas']['FiscalPeriodStatus'];
 
 /**
  * The typed client of the fiscal periods of the depreciation-service API (FCO-010), generated
