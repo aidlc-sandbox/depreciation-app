@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Depreciation Service API
-  version: 1.0.0
+  version: 1.1.0
   description: >-
     depreciation-service owns the depreciation profiles, category parameters, category account
     mappings, changes in estimate, depreciation runs and projection results of the Depreciation
@@ -143,7 +143,10 @@ paths:
         DEP-BR-017, DEP-BR-018, DEP-BR-019, DEP-BR-020, DEP-BR-021, DEP-BR-022, DEP-BR-023,
         DEP-BR-024, DEP-BR-025, DEP-BR-026, DEP-BR-027, DEP-BR-028, DEP-BR-029, DEP-BR-030,
         DEP-BR-097). Reproduces DEP-EX-01, DEP-EX-02, DEP-EX-03, DEP-EX-04, DEP-EX-05,
-        DEP-EX-06 and DEP-EX-14. Serves DEP-UF-01, DEP-BR-105. Exportable, one row per period.
+        DEP-EX-06 and DEP-EX-14. Each segment of a year states the method applied and, for a
+        `DB` profile, the declining-balance and straight-line amounts compared and whether the
+        profile switched in it (DEP-BR-020, DEP-BR-029, DEP-EX-03). Serves DEP-UF-01,
+        DEP-BR-105. Exportable, one row per period.
       x-roles-allowed: [depreciation-accountant, depreciation-supervisor, depreciation-auditor]
       parameters:
         - $ref: "#/components/parameters/AssetIdPath"
@@ -2148,6 +2151,33 @@ components:
           $ref: "#/components/schemas/Amount"
         periodAmount:
           $ref: "#/components/schemas/Amount"
+        methodApplied:
+          $ref: "#/components/schemas/MethodApplied"
+          # Assumption Q1. EX-03's "Method applied" maps onto the existing MethodApplied values, not new DB/SL/SL_SWITCH ones: DB is DECLINING_BALANCE, "SL (switch)" and the later SL of a DB profile are STRAIGHT_LINE_AFTER_SWITCH, told apart by switchedInSegment.
+          description: >-
+            The method whose year amount the segment uses (DEP-BR-015, DEP-BR-020, DEP-BR-029),
+            the "Method applied" of DEP-EX-03: `DECLINING_BALANCE`, `STRAIGHT_LINE`,
+            `STRAIGHT_LINE_AFTER_SWITCH` for every segment of a `DB` profile from its switch on,
+            or `LOW_VALUE` (DEP-BR-098). Same values as `methodApplied` of a run line.
+        switchedInSegment:
+          type: boolean
+          description: >-
+            True on the segment at whose start the comparison of DEP-BR-020 or DEP-BR-029 switched
+            the `DB` profile to straight-line, shown "SL (switch)" in DEP-EX-03; false or absent
+            on every other segment.
+        decliningBalanceYearAmount:
+          $ref: "#/components/schemas/Amount"
+          # Assumption Q2. Both compared amounts are given rounded half-up to two decimals, as DEP-EX-03 shows them; the comparison itself is made before rounding (DEP-BR-020), so equal rounded amounts may still differ.
+          description: >-
+            The "DB amount" of DEP-EX-03: the declining-balance year amount of DEP-BR-019, or of
+            DEP-BR-029 in the first fiscal year, for every segment of a profile with method `DB`,
+            also after its switch; absent for other methods.
+        straightLineYearAmount:
+          $ref: "#/components/schemas/Amount"
+          description: >-
+            The "SL amount" of DEP-EX-03: the straight-line year amount of DEP-BR-018, or of
+            DEP-BR-029 in the first fiscal year, compared with the declining-balance amount;
+            present for every segment of a profile with method `DB`, absent for other methods.
     ProfileSummary:
       type: object
       description: One row of the profile list (DEP-3.2).
