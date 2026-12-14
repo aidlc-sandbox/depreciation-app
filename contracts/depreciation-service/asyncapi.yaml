@@ -387,7 +387,13 @@ components:
             properties:
               payload:
                 type: object
-                required: [assetId, legalEntityId, categoryCode, method, residualValue, residualValueSetIndividually, depreciableBase, inServicePeriod, lowValueTreatment, state, currency]
+                # Assumption Q1. Resolving a pending profile publishes only DepreciationProfileStateChanged (PENDING to ACTIVE), whose payload DEP-18.3 gives without the profile's values; a consumer that needs them reads getProfile, and no event carries them.
+                description: >-
+                  A profile created `PENDING` because no category parameters are valid at its
+                  in-service date (DEP-BR-008) carries no method, useful life, rate, residual value,
+                  depreciable base, planned end period or low-value treatment; it is published once
+                  all the same. Once it is resolved, its values are read with `getProfile`.
+                required: [assetId, legalEntityId, categoryCode, residualValueSetIndividually, inServicePeriod, state, currency]
                 properties:
                   assetId:
                     $ref: "#/components/schemas/AssetId"
@@ -397,22 +403,28 @@ components:
                     type: string
                   method:
                     $ref: "#/components/schemas/Method"
+                    description: Absent while the profile is `PENDING` for want of parameters (DEP-BR-008).
                   usefulLife:
                     type: integer
+                    description: Absent for method `NONE` and while the profile is `PENDING` for want of parameters.
                   decliningBalanceRate:
                     $ref: "#/components/schemas/Percentage"
                   residualValue:
                     $ref: "#/components/schemas/Amount"
+                    description: Absent while the profile is `PENDING` for want of parameters (DEP-BR-008).
                   residualValueSetIndividually:
                     type: boolean
                   depreciableBase:
                     $ref: "#/components/schemas/Amount"
+                    description: Absent while the residual value is (DEP-BR-010).
                   inServicePeriod:
                     $ref: "#/components/schemas/FiscalPeriod"
                   plannedEndPeriod:
                     $ref: "#/components/schemas/FiscalPeriod"
+                    description: Absent for method `NONE` and while the profile is `PENDING` for want of parameters.
                   lowValueTreatment:
                     type: boolean
+                    description: Absent while the profile is `PENDING` for want of parameters; decided at its resolution (DEP-BR-098).
                   state:
                     $ref: "#/components/schemas/ProfileState"
                   currency:
