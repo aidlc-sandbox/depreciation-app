@@ -2180,8 +2180,12 @@ components:
             present for every segment of a profile with method `DB`, absent for other methods.
     ProfileSummary:
       type: object
-      description: One row of the profile list (DEP-3.2).
-      required: [assetId, legalEntityId, categoryCode, costCentre, method, currency, acquisitionCost, accumulatedDepreciation, netBookValue, state]
+      description: >-
+        One row of the profile list (DEP-3.2). A profile created `PENDING` because no category
+        parameters are valid at its in-service date (DEP-BR-008, DEP-BR-014) has no method, useful
+        life or planned end period until it is resolved; one created `PENDING` for want of an
+        account mapping only has all three.
+      required: [assetId, legalEntityId, categoryCode, costCentre, currency, acquisitionCost, accumulatedDepreciation, netBookValue, state]
       properties:
         assetId:
           $ref: "#/components/schemas/AssetId"
@@ -2197,13 +2201,23 @@ components:
           type: string
         method:
           $ref: "#/components/schemas/Method"
+          description: >-
+            Method copied from the category parameters at creation (DEP-BR-007, DEP-BR-015);
+            absent while the profile is `PENDING` because no parameters were valid at the
+            in-service date (DEP-BR-008).
         usefulLife:
           type: integer
-          description: Useful life in whole years; absent for method `NONE`.
+          description: >-
+            Useful life in whole years; absent for method `NONE` and while the profile is
+            `PENDING` because no parameters were valid at the in-service date (DEP-BR-008).
         inServicePeriod:
           $ref: "#/components/schemas/FiscalPeriod"
         plannedEndPeriod:
           $ref: "#/components/schemas/FiscalPeriod"
+          description: >-
+            Last period in which depreciation is planned (DEP-BR-028); absent for method `NONE` and
+            while the profile is `PENDING` because no parameters were valid at the in-service date
+            (DEP-BR-008).
         currency:
           $ref: "#/components/schemas/Currency"
         acquisitionCost:
@@ -2229,7 +2243,11 @@ components:
       allOf:
         - $ref: "#/components/schemas/ProfileSummary"
         - type: object
-          required: [quantity, inServiceDate, residualValue, residualValueSetIndividually, lowValueTreatment, depreciableBase, remainingDepreciableAmount, switchedToStraightLine, firstDepreciationPosted, migrated]
+          description: >-
+            Residual value, low-value treatment, depreciable base and remaining depreciable amount
+            are absent while the profile is `PENDING` because no category parameters were valid at
+            its in-service date (DEP-BR-008); they are set when the profile is resolved.
+          required: [quantity, inServiceDate, residualValueSetIndividually, switchedToStraightLine, firstDepreciationPosted, migrated]
           properties:
             asAtPeriod:
               $ref: "#/components/schemas/FiscalPeriod"
@@ -2249,6 +2267,9 @@ components:
               description: Indicator that a `DB` profile has switched to straight-line (DEP-BR-020).
             residualValue:
               $ref: "#/components/schemas/Amount"
+              description: >-
+                Residual value (DEP-BR-011); absent while the profile is `PENDING` because no
+                parameters were valid at the in-service date (DEP-BR-008).
             residualValueSetIndividually:
               type: boolean
               description: The residual value was set individually and the percentage no longer applies (DEP-BR-011).
@@ -2256,11 +2277,20 @@ components:
               $ref: "#/components/schemas/Percentage"
             lowValueTreatment:
               type: boolean
-              description: Low-value treatment decided at creation (DEP-BR-098).
+              description: >-
+                Low-value treatment decided at creation (DEP-BR-098); absent while the profile is
+                `PENDING` because no parameters were valid at the in-service date (DEP-BR-008),
+                and decided when it is resolved.
             depreciableBase:
               $ref: "#/components/schemas/Amount"
+              description: >-
+                Acquisition cost less residual value (DEP-BR-010); absent while the residual value
+                is.
             remainingDepreciableAmount:
               $ref: "#/components/schemas/Amount"
+              description: >-
+                Depreciable base less accumulated depreciation (DEP-BR-013); absent while the
+                depreciable base is.
             remainingPeriods:
               type: integer
               minimum: 0
